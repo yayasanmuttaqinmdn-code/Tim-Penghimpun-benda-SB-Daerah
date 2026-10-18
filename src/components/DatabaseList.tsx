@@ -13,10 +13,40 @@ import {
   FileText, 
   X, 
   Grid3X3,
-  ExternalLink
+  ExternalLink,
+  AlertTriangle,
+  ShieldCheck,
+  CheckCircle2,
+  CopyCheck,
+  Filter,
+  ArrowRight,
+  ArrowLeft,
+  Layers,
+  AlertCircle,
+  Eye,
+  Info
 } from 'lucide-react';
 import { Asset, AssetType } from '../types';
 import MenuHeroBanner from './MenuHeroBanner';
+
+export interface DuplicateGroup {
+  key: string;
+  type: 'tanah' | 'kendaraan';
+  identifier: string;
+  normalizedKey: string;
+  count: number;
+  assets: Asset[];
+}
+
+export const normalizeCertificateNumber = (num?: string): string => {
+  if (!num) return '';
+  return num.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().trim();
+};
+
+export const normalizePlateNumber = (plate?: string): string => {
+  if (!plate) return '';
+  return plate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().trim();
+};
 
 interface DatabaseListProps {
   assets: Asset[];
@@ -30,6 +60,13 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
   const [selectedType, setSelectedType] = useState<AssetType | 'all'>('tanah');
   const [showFilters, setShowFilters] = useState(false);
 
+  // Duplicate Data Detector States
+  const [filterOnlyDuplicates, setFilterOnlyDuplicates] = useState(false);
+  const [showDuplicateModal, setShowDuplicateModal] = useState(false);
+  const [selectedDuplicateGroup, setSelectedDuplicateGroup] = useState<DuplicateGroup | null>(null);
+  const [duplicateSearchTerm, setDuplicateSearchTerm] = useState('');
+  const [duplicateTypeTab, setDuplicateTypeTab] = useState<'all' | 'tanah' | 'kendaraan'>('all');
+
   // Deep conditions
   const [filterSertifikat, setFilterSertifikat] = useState<string>('all');
   const [filterKondisi, setFilterKondisi] = useState<string>('all');
@@ -41,10 +78,107 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
   // Confirm Delete Dialog
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
+  // Computed Duplicate Detection
+  const { duplicateGroups, duplicateAssetIdSet, duplicateAssetGroupMap, totalDuplicateAssetsCount } = useMemo(() => {
+    const certMap = new Map<string, { identifier: string; items: Asset[] }>();
+    const plateMap = new Map<string, { identifier: string; items: Asset[] }>();
+
+    assets.forEach(asset => {
+      if (asset.type === 'tanah' && asset.nomerSertifikat) {
+        const norm = normalizeCertificateNumber(asset.nomerSertifikat);
+        if (norm.length >= 3) {
+          if (!certMap.has(norm)) {
+            certMap.set(norm, { identifier: asset.nomerSertifikat.trim(), items: [] });
+          }
+          certMap.get(norm)!.items.push(asset);
+        }
+      } else if (asset.type === 'kendaraan' && asset.nomorPolisi) {
+        const norm = normalizePlateNumber(asset.nomorPolisi);
+        if (norm.length >= 2) {
+          if (!plateMap.has(norm)) {
+            plateMap.set(norm, { identifier: asset.nomorPolisi.trim().toUpperCase(), items: [] });
+          }
+          plateMap.get(norm)!.items.push(asset);
+        }
+      }
+    });
+
+    const groups: DuplicateGroup[] = [];
+    const idSet = new Set<string>();
+    const groupMap = new Map<string, DuplicateGroup>();
+
+    certMap.forEach(({ identifier, items }, norm) => {
+      if (items.length > 1) {
+        const group: DuplicateGroup = {
+          key: `cert-${norm}`,
+          type: 'tanah',
+          identifier,
+          normalizedKey: norm,
+          count: items.length,
+          assets: items
+        };
+        groups.push(group);
+        items.forEach(a => {
+          idSet.add(a.id);
+          groupMap.set(a.id, group);
+        });
+      }
+    });
+
+    plateMap.forEach(({ identifier, items }, norm) => {
+      if (items.length > 1) {
+        const group: DuplicateGroup = {
+          key: `plate-${norm}`,
+          type: 'kendaraan',
+          identifier,
+          normalizedKey: norm,
+          count: items.length,
+          assets: items
+        };
+        groups.push(group);
+        items.forEach(a => {
+          idSet.add(a.id);
+          groupMap.set(a.id, group);
+        });
+      }
+    });
+
+    return {
+      duplicateGroups: groups,
+      duplicateAssetIdSet: idSet,
+      duplicateAssetGroupMap: groupMap,
+      totalDuplicateAssetsCount: idSet.size
+    };
+  }, [assets]);
+
+  // Modal filtered duplicate groups
+  const modalFilteredDuplicateGroups = useMemo(() => {
+    return duplicateGroups.filter(g => {
+      if (duplicateTypeTab !== 'all' && g.type !== duplicateTypeTab) return false;
+      if (duplicateSearchTerm.trim()) {
+        const q = duplicateSearchTerm.toLowerCase();
+        const matchesIdent = g.identifier.toLowerCase().includes(q);
+        const matchesAsset = g.assets.some(a => {
+          if (a.type === 'tanah') {
+            return (a.atasNamaSertifikat || '').toLowerCase().includes(q) || (a.lokasi || '').toLowerCase().includes(q);
+          } else if (a.type === 'kendaraan') {
+            return (a.merk || '').toLowerCase().includes(q) || (a.atasNama || '').toLowerCase().includes(q);
+          }
+          return false;
+        });
+        return matchesIdent || matchesAsset;
+      }
+      return true;
+    });
+  }, [duplicateGroups, duplicateTypeTab, duplicateSearchTerm]);
+
   // Computed filtered list
   const filteredAssets = useMemo(() => {
     return assets.filter(asset => {
-      // 1. Type Filter
+      // 0. Filter only duplicates if active
+      if (filterOnlyDuplicates && !duplicateAssetIdSet.has(asset.id)) return false;
+
+      // 1. Type Filter (if filterOnlyDuplicates is active and selectedType is 'all', show all duplicates)
       if (selectedType !== 'all' && asset.type !== selectedType) return false;
 
       // 2. Deep Filters
@@ -95,7 +229,7 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
         );
       }
     });
-  }, [assets, selectedType, filterSertifikat, filterKondisi, filterJenisKendaraan, searchTerm]);
+  }, [assets, filterOnlyDuplicates, duplicateAssetIdSet, selectedType, filterSertifikat, filterKondisi, filterJenisKendaraan, searchTerm]);
 
   const activeInspectAsset = useMemo(() => {
     return assets.find(a => a.id === activeInspectId) || null;
@@ -136,6 +270,84 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
         }
       />
 
+       {/* Pendeteksi Data Ganda Bar / Banner */}
+      {totalDuplicateAssetsCount > 0 ? (
+        <div className="bg-gradient-to-r from-rose-50 via-amber-50 to-orange-50 dark:from-rose-950/70 dark:via-amber-950/50 dark:to-orange-950/40 p-4 sm:p-4.5 rounded-2xl border-2 border-rose-300 dark:border-rose-800/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="p-2.5 rounded-xl bg-rose-600 text-white shrink-0 mt-0.5 shadow-sm">
+              <AlertTriangle className="w-5 h-5 animate-pulse" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-black uppercase tracking-wider bg-rose-600 text-white px-2 py-0.5 rounded-full shadow-2xs">
+                  ⚠️ PERINGATAN DATA GANDA
+                </span>
+                <span className="text-xs font-mono font-bold text-rose-800 dark:text-rose-300">
+                  {duplicateGroups.length} Kelompok ({totalDuplicateAssetsCount} Aset Terduplikasi)
+                </span>
+              </div>
+              <h4 className="text-sm font-black text-slate-900 dark:text-white mt-1">
+                Terdeteksi Duplikasi Nomor Sertifikat Tanah atau Plat Kendaraan
+              </h4>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                Ditemukan nomor identitas resmi aset yang terdaftar lebih dari 1 kali. Silakan periksa atau bersihkan data duplikat.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 self-start md:self-center shrink-0">
+            <button
+              type="button"
+              onClick={() => setFilterOnlyDuplicates(!filterOnlyDuplicates)}
+              className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs ${
+                filterOnlyDuplicates
+                  ? 'bg-rose-600 text-white'
+                  : 'bg-white dark:bg-slate-800 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/50'
+              }`}
+            >
+              <Filter className="w-3.5 h-3.5" />
+              <span>{filterOnlyDuplicates ? 'Tampilkan Semua Data' : `Filter ${totalDuplicateAssetsCount} Data Ganda`}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedDuplicateGroup(null);
+                setShowDuplicateModal(true);
+              }}
+              className="px-3.5 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs font-black shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <span>Buka Panel Resolusi</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="p-1.5 bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 rounded-lg">
+              <ShieldCheck className="w-4 h-4" />
+            </span>
+            <div>
+              <span className="font-extrabold text-emerald-900 dark:text-emerald-200 block">
+                Pemeriksaan Data Ganda: 100% Unik
+              </span>
+              <span className="text-slate-500 dark:text-slate-400 block text-[11px]">
+                Seluruh {assets.length} aset memiliki Nomor Sertifikat Tanah &amp; Plat Nomor yang unik. Tidak ditemukan duplikasi data.
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedDuplicateGroup(null);
+              setShowDuplicateModal(true);
+            }}
+            className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-slate-700 text-[11px] font-bold cursor-pointer transition-colors shrink-0"
+          >
+            Info Deteksi
+          </button>
+        </div>
+      )}
+
       {/* Modern Search Controls */}
       <div className="space-y-3">
         <div className="relative flex items-center text-slate-800 dark:text-slate-100">
@@ -160,9 +372,19 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
         {/* Categories Chips */}
         <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none snap-x">
           <button
+            onClick={() => { setSelectedType('all'); }}
+            className={`px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap snap-center transition-all focus:outline-none flex items-center gap-1.5 cursor-pointer border-2 ${
+              selectedType === 'all' && !filterOnlyDuplicates
+                ? 'bg-slate-800 dark:bg-slate-100 border-slate-900 dark:border-white text-white dark:text-slate-900 shadow-sm' 
+                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
+            }`}
+          >
+            🌐 Semua ({assets.length})
+          </button>
+          <button
             onClick={() => { setSelectedType('tanah'); }}
             className={`px-4 py-2 rounded-xl text-xs font-black whitespace-nowrap snap-center transition-all focus:outline-none flex items-center gap-1.5 cursor-pointer border-2 ${
-              selectedType === 'tanah' 
+              selectedType === 'tanah' && !filterOnlyDuplicates
                 ? 'bg-sky-600 border-sky-700 text-white shadow-sm' 
                 : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
             }`}
@@ -172,7 +394,7 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
           <button
             onClick={() => { setSelectedType('kendaraan'); }}
             className={`px-4 py-2 rounded-xl text-xs font-black whitespace-nowrap snap-center transition-all focus:outline-none flex items-center gap-1.5 cursor-pointer border-2 ${
-              selectedType === 'kendaraan' 
+              selectedType === 'kendaraan' && !filterOnlyDuplicates
                 ? 'bg-amber-500 border-amber-600 text-slate-950 shadow-sm' 
                 : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
             }`}
@@ -182,14 +404,53 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
           <button
             onClick={() => { setSelectedType('bangunan'); }}
             className={`px-4 py-2 rounded-xl text-xs font-black whitespace-nowrap snap-center transition-all focus:outline-none flex items-center gap-1.5 cursor-pointer border-2 ${
-              selectedType === 'bangunan' 
+              selectedType === 'bangunan' && !filterOnlyDuplicates
                 ? 'bg-purple-600 border-purple-700 text-white shadow-sm' 
                 : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
             }`}
           >
             🏢 Bangunan ({assets.filter(a => a.type === 'bangunan').length})
           </button>
+
+          {/* Data Ganda Filter Chip */}
+          <button
+            onClick={() => {
+              setFilterOnlyDuplicates(!filterOnlyDuplicates);
+            }}
+            className={`px-4 py-2 rounded-xl text-xs font-black whitespace-nowrap snap-center transition-all focus:outline-none flex items-center gap-1.5 cursor-pointer border-2 ${
+              filterOnlyDuplicates
+                ? 'bg-rose-600 border-rose-700 text-white shadow-sm ring-2 ring-rose-400/50' 
+                : totalDuplicateAssetsCount > 0
+                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300 hover:bg-rose-100'
+                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
+            }`}
+          >
+            <span>{totalDuplicateAssetsCount > 0 ? '⚠️' : '🛡️'}</span>
+            <span>Data Ganda ({totalDuplicateAssetsCount})</span>
+            {totalDuplicateAssetsCount > 0 && (
+              <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping inline-block" />
+            )}
+          </button>
         </div>
+
+        {/* Active Filter Notice if filterOnlyDuplicates is active */}
+        {filterOnlyDuplicates && (
+          <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 rounded-xl flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2 text-rose-800 dark:text-rose-200">
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>
+                Menampilkan <strong>{filteredAssets.length} aset</strong> yang terdeteksi data ganda (No. Sertifikat / Plat kembar).
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFilterOnlyDuplicates(false)}
+              className="text-rose-700 dark:text-rose-300 font-black underline hover:text-rose-900 cursor-pointer"
+            >
+              Reset Filter
+            </button>
+          </div>
+        )}
 
         {/* Dynamic Filters Button */}
         {selectedType !== 'all' && (
@@ -324,6 +585,8 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
             const isTanah = asset.type === 'tanah';
             const isKendaraan = asset.type === 'kendaraan';
             const isBangunan = asset.type === 'bangunan';
+            const isDuplicate = duplicateAssetIdSet.has(asset.id);
+            const dupGroup = duplicateAssetGroupMap.get(asset.id);
 
             let cardBorderHover = 'hover:border-sky-400 dark:hover:border-sky-500';
             let tagColor = 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800';
@@ -347,8 +610,41 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
                 key={asset.id}
                 layoutId={`card-${asset.id}`}
                 onClick={() => setActiveInspectId(asset.id)}
-                className={`bg-white dark:bg-slate-800/90 border-2 border-slate-200 dark:border-slate-700 ${cardBorderHover} rounded-2xl p-4 shadow-sm relative overflow-hidden transition-all duration-150 cursor-pointer active:scale-[0.99]`}
+                className={`rounded-2xl p-4 shadow-sm relative overflow-hidden transition-all duration-150 cursor-pointer active:scale-[0.99] border-2 ${
+                  isDuplicate
+                    ? 'border-rose-400 dark:border-rose-600 bg-rose-50/20 dark:bg-rose-950/20 hover:border-rose-500'
+                    : `bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700 ${cardBorderHover}`
+                }`}
               >
+                {/* Visual Alert if duplicate */}
+                {isDuplicate && dupGroup && (
+                  <div className="mb-3 p-2.5 rounded-xl bg-gradient-to-r from-rose-100 via-rose-50 to-amber-50 dark:from-rose-950/80 dark:via-rose-900/40 dark:to-amber-950/40 border border-rose-300 dark:border-rose-800 flex items-center justify-between gap-2 shadow-2xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="p-1 rounded-lg bg-rose-600 text-white shrink-0">
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-black text-rose-900 dark:text-rose-200 block truncate">
+                          TERDETEKSI DATA GANDA ({dupGroup.count}x di Database)
+                        </span>
+                        <span className="text-[10px] text-rose-700 dark:text-rose-300 font-mono block truncate">
+                          {dupGroup.type === 'tanah' ? 'No. Sertifikat' : 'Plat'}: <strong className="underline">{dupGroup.identifier}</strong>
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedDuplicateGroup(dupGroup);
+                        setShowDuplicateModal(true);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors shadow-2xs cursor-pointer"
+                    >
+                      Bandingkan ({dupGroup.count})
+                    </button>
+                  </div>
+                )}
                 {/* Visual Accent Badge */}
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex items-center gap-3">
@@ -761,7 +1057,505 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
         )}
       </AnimatePresence>
 
-      {/* DELETE CONFIRM DIALOG OVERLAY */}
+      {/* DUPLICATE DATA RESOLUTION & AUDIT MODAL */}
+      <AnimatePresence>
+        {showDuplicateModal && (
+          <div className="fixed inset-0 bg-black/75 z-55 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 cursor-pointer"
+              onClick={() => {
+                setShowDuplicateModal(false);
+                setSelectedDuplicateGroup(null);
+              }}
+            />
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 15 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 260 }}
+              className="relative bg-white dark:bg-slate-900 w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-2xl border-2 border-slate-200 dark:border-slate-800 flex flex-col z-10 overflow-hidden my-auto"
+            >
+              {/* Modal Header */}
+              <div className="p-5 sm:p-6 border-b border-slate-150 dark:border-slate-800 bg-gradient-to-r from-slate-50 via-rose-50/40 to-slate-50 dark:from-slate-900 dark:via-rose-950/20 dark:to-slate-900 flex items-start justify-between gap-4 shrink-0">
+                <div className="flex items-start gap-3.5">
+                  <div className={`p-3 rounded-2xl shrink-0 shadow-xs ${
+                    totalDuplicateAssetsCount > 0 
+                      ? 'bg-rose-600 text-white' 
+                      : 'bg-emerald-600 text-white'
+                  }`}>
+                    {totalDuplicateAssetsCount > 0 ? (
+                      <AlertTriangle className="w-6 h-6 animate-pulse" />
+                    ) : (
+                      <ShieldCheck className="w-6 h-6" />
+                    )}
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                        totalDuplicateAssetsCount > 0
+                          ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-800'
+                          : 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800'
+                      }`}>
+                        {totalDuplicateAssetsCount > 0 ? '⚠️ DETEKTOR DATA GANDA' : '🛡️ AUDIT DATA BERSIH'}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">
+                        Pemeriksaan No. Sertifikat &amp; Plat Nomor
+                      </span>
+                    </div>
+                    <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-1">
+                      {totalDuplicateAssetsCount > 0 
+                        ? 'Pusat Audit & Resolusi Data Ganda' 
+                        : 'Hasil Pemeriksaan: Tidak Ada Data Ganda'}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Pendeteksi otomatis memindai seluruh aset tanah (Nomor Hak Sertifikat) dan kendaraan (Plat Nomor) dengan normalisasi spasi &amp; tanda baca.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDuplicateModal(false);
+                    setSelectedDuplicateGroup(null);
+                  }}
+                  className="p-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Content Area */}
+              <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
+                {totalDuplicateAssetsCount === 0 ? (
+                  /* Zero Duplicates: Positive Clean State */
+                  <div className="text-center py-8 px-4 space-y-4 max-w-lg mx-auto">
+                    <div className="w-16 h-16 rounded-3xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-inner">
+                      <CheckCircle2 className="w-9 h-9 stroke-[2.5]" />
+                    </div>
+                    <div className="space-y-2">
+                      <h4 className="text-base font-black text-slate-900 dark:text-white">
+                        Seluruh Data Unik (100% Bersih)
+                      </h4>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                        Sistem tidak menemukan satu pun Nomor Sertifikat Tanah maupun Plat Nomor Kendaraan yang terdaftar ganda di database. Seluruh {assets.length} aset memiliki identitas resmi yang valid dan terpisah.
+                      </p>
+                    </div>
+
+                    <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700/80 text-left space-y-2 text-xs">
+                      <span className="font-extrabold text-slate-800 dark:text-slate-200 block text-[11px] uppercase tracking-wider">
+                        ℹ️ Standar Deteksi Duplikasi:
+                      </span>
+                      <ul className="space-y-1.5 text-slate-600 dark:text-slate-300 text-[11px] list-disc list-inside">
+                        <li>
+                          <strong>Sertifikat Tanah:</strong> Normalisasi angka dan huruf menghapus spasi, titik, garis miring, dan pemisah (cth. <code className="bg-slate-200 dark:bg-slate-700 px-1 rounded">01.02.03...</code> vs <code className="bg-slate-200 dark:bg-slate-700 px-1 rounded">010203...</code> dianggap sama).
+                        </li>
+                        <li>
+                          <strong>Plat Kendaraan:</strong> Format plat dibersihkan dari spasi (cth. <code className="bg-slate-200 dark:bg-slate-700 px-1 rounded">B 1234 ABC</code> vs <code className="bg-slate-200 dark:bg-slate-700 px-1 rounded">B1234ABC</code> terdeteksi sebagai kendaraan yang sama).
+                        </li>
+                        <li>
+                          <strong>Peringatan Input:</strong> Formulir pendaftaran juga dilengkapi pencegah data ganda saat menginput aset baru.
+                        </li>
+                      </ul>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowDuplicateModal(false)}
+                      className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 rounded-xl text-xs font-black cursor-pointer shadow-sm transition-all"
+                    >
+                      Tutup Hasil Audit
+                    </button>
+                  </div>
+                ) : (
+                  /* Duplicates Found: Inspection and Resolution View */
+                  <>
+                    {/* Metrics Banner */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="p-3 bg-rose-50 dark:bg-rose-950/40 rounded-2xl border border-rose-200 dark:border-rose-900/60">
+                        <span className="text-[10px] text-rose-700 dark:text-rose-400 font-bold uppercase tracking-wider block">
+                          Total Data Terduplikasi
+                        </span>
+                        <span className="text-xl font-black text-rose-900 dark:text-rose-200 mt-0.5 block">
+                          {totalDuplicateAssetsCount} Aset
+                        </span>
+                      </div>
+                      <div className="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-2xl border border-amber-200 dark:border-amber-900/60">
+                        <span className="text-[10px] text-amber-700 dark:text-amber-400 font-bold uppercase tracking-wider block">
+                          Kelompok Duplikasi
+                        </span>
+                        <span className="text-xl font-black text-amber-900 dark:text-amber-200 mt-0.5 block">
+                          {duplicateGroups.length} Kelompok
+                        </span>
+                      </div>
+                      <div className="p-3 bg-sky-50 dark:bg-sky-950/40 rounded-2xl border border-sky-200 dark:border-sky-900/60">
+                        <span className="text-[10px] text-sky-700 dark:text-sky-400 font-bold uppercase tracking-wider block">
+                          Sertifikat Tanah Kembar
+                        </span>
+                        <span className="text-xl font-black text-sky-900 dark:text-sky-200 mt-0.5 block">
+                          {duplicateGroups.filter(g => g.type === 'tanah').length} Kelompok
+                        </span>
+                      </div>
+                      <div className="p-3 bg-orange-50 dark:bg-orange-950/40 rounded-2xl border border-orange-200 dark:border-orange-900/60">
+                        <span className="text-[10px] text-orange-700 dark:text-orange-400 font-bold uppercase tracking-wider block">
+                          Plat Kendaraan Kembar
+                        </span>
+                        <span className="text-xl font-black text-orange-900 dark:text-orange-200 mt-0.5 block">
+                          {duplicateGroups.filter(g => g.type === 'kendaraan').length} Kelompok
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* FOCUS VIEW: Comparing a specific duplicate group */}
+                    {selectedDuplicateGroup ? (
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedDuplicateGroup(null)}
+                            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer transition-colors"
+                          >
+                            <ArrowLeft className="w-3.5 h-3.5" />
+                            <span>Kembali ke Semua Kelompok Duplikat</span>
+                          </button>
+
+                          <div className="flex items-center gap-2">
+                            <span className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-black uppercase tracking-wider">
+                              {selectedDuplicateGroup.type === 'tanah' ? '📜 Sertifikat Tanah' : '🚗 Plat Kendaraan'}
+                            </span>
+                            <span className="font-mono text-sm font-extrabold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900">
+                              {selectedDuplicateGroup.identifier}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="p-3.5 bg-rose-50/70 dark:bg-rose-950/40 rounded-2xl border border-rose-200 dark:border-rose-900/60 text-xs text-rose-900 dark:text-rose-200">
+                          <strong>Perbandingan Berdampingan:</strong> Ditemukan <strong>{selectedDuplicateGroup.count} rekaman</strong> dengan identitas yang sama. Silakan periksa isi masing-masing data di bawah ini untuk menentukan rekaman mana yang harus diperbarui atau dihapus.
+                        </div>
+
+                        {/* Comparative Cards Grid */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {selectedDuplicateGroup.assets.map((asset, index) => {
+                            const isTanah = asset.type === 'tanah';
+                            const isKendaraan = asset.type === 'kendaraan';
+
+                            return (
+                              <div
+                                key={asset.id}
+                                className="bg-white dark:bg-slate-800/90 rounded-2xl p-4.5 border-2 border-rose-300 dark:border-rose-800/80 shadow-sm space-y-3.5 relative"
+                              >
+                                <div className="flex items-start justify-between gap-2 border-b border-slate-150 dark:border-slate-700/80 pb-3">
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <span className="w-6 h-6 rounded-lg bg-rose-600 text-white text-xs font-black flex items-center justify-center shrink-0">
+                                        #{index + 1}
+                                      </span>
+                                      <span className="text-xs font-bold font-mono text-slate-800 dark:text-slate-200">
+                                        ID: {asset.id}
+                                      </span>
+                                    </div>
+                                    <h4 className="text-sm font-black text-slate-900 dark:text-white mt-1">
+                                      {isTanah && `${asset.jenisSertifikat} - ${asset.nomerSertifikat}`}
+                                      {isKendaraan && `${asset.merk} (${asset.nomorPolisi})`}
+                                    </h4>
+                                  </div>
+
+                                  <div className="flex flex-col items-end gap-1 shrink-0">
+                                    <span className="text-[9px] font-mono text-slate-400 dark:text-slate-400">
+                                      Didaftarkan: {new Date(asset.createdAt).toLocaleDateString('id-ID')}
+                                    </span>
+                                    {asset.sedangDipinjam ? (
+                                      <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase">
+                                        Dipinjam
+                                      </span>
+                                    ) : (
+                                      <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase">
+                                        Aman di Brankas
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Detailed comparison rows */}
+                                <div className="space-y-2 text-xs divide-y divide-slate-100 dark:divide-slate-700/60">
+                                  <div className="pt-1 grid grid-cols-3 gap-2">
+                                    <span className="text-slate-400 dark:text-slate-500 font-bold uppercase text-[9px]">Atas Nama:</span>
+                                    <span className="col-span-2 font-extrabold text-slate-800 dark:text-slate-100">
+                                      {isTanah && asset.atasNamaSertifikat}
+                                      {isKendaraan && asset.atasNama}
+                                    </span>
+                                  </div>
+
+                                  <div className="pt-2 grid grid-cols-3 gap-2">
+                                    <span className="text-slate-400 dark:text-slate-500 font-bold uppercase text-[9px]">
+                                      {isTanah ? 'Lokasi Tanah:' : 'Penanggung Jawab:'}
+                                    </span>
+                                    <span className="col-span-2 font-semibold text-slate-700 dark:text-slate-200">
+                                      {isTanah && asset.lokasi}
+                                      {isKendaraan && (asset.penanggungJawabDaerah || 'Umum')}
+                                    </span>
+                                  </div>
+
+                                  <div className="pt-2 grid grid-cols-3 gap-2">
+                                    <span className="text-slate-400 dark:text-slate-500 font-bold uppercase text-[9px]">
+                                      Tempat Simpan Berkas:
+                                    </span>
+                                    <span className="col-span-2 font-semibold text-amber-800 dark:text-amber-300">
+                                      📁 {((asset as any).tempatSimpanBerkas && (asset as any).tempatSimpanBerkas !== '-') 
+                                        ? (asset as any).tempatSimpanBerkas 
+                                        : 'Belum Ditentukan'}
+                                    </span>
+                                  </div>
+
+                                  {isTanah && (
+                                    <div className="pt-2 grid grid-cols-3 gap-2">
+                                      <span className="text-slate-400 dark:text-slate-500 font-bold uppercase text-[9px]">Penggunaan &amp; Luas:</span>
+                                      <span className="col-span-2 text-slate-700 dark:text-slate-200 font-medium">
+                                        {asset.penggunaan || '-'} {asset.luasTanah ? `(${asset.luasTanah} m²)` : ''}
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  {isKendaraan && (
+                                    <div className="pt-2 grid grid-cols-3 gap-2">
+                                      <span className="text-slate-400 dark:text-slate-500 font-bold uppercase text-[9px]">Tahun &amp; Kondisi:</span>
+                                      <span className="col-span-2 text-slate-700 dark:text-slate-200 font-medium">
+                                        Tahun {asset.tahunPembuatan || '-'} | Kondisi: <strong>{asset.kondisiKendaraan}</strong>
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Action Buttons */}
+                                <div className="pt-3 border-t border-slate-150 dark:border-slate-700/80 flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setShowDuplicateModal(false);
+                                      setActiveInspectId(asset.id);
+                                    }}
+                                    className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer transition-colors flex items-center justify-center gap-1"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    <span>Lihat Detail</span>
+                                  </button>
+
+                                  {userRole === 'admin' && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setShowDuplicateModal(false);
+                                          onEditAsset(asset);
+                                        }}
+                                        className="flex-1 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer transition-colors flex items-center justify-center gap-1 shadow-2xs"
+                                      >
+                                        <Edit className="w-3.5 h-3.5" />
+                                        <span>Edit Data Ini</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setDeleteConfirmId(asset.id);
+                                        }}
+                                        className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-900 cursor-pointer transition-colors"
+                                        title="Hapus data ganda ini"
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : (
+                      /* LIST VIEW: All Duplicate Groups */
+                      <div className="space-y-4">
+                        {/* Filters & Search */}
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                          <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                            <button
+                              type="button"
+                              onClick={() => setDuplicateTypeTab('all')}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                duplicateTypeTab === 'all'
+                                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                              }`}
+                            >
+                              Semua ({duplicateGroups.length})
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDuplicateTypeTab('tanah')}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                duplicateTypeTab === 'tanah'
+                                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                              }`}
+                            >
+                              📜 Sertifikat ({duplicateGroups.filter(g => g.type === 'tanah').length})
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDuplicateTypeTab('kendaraan')}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                duplicateTypeTab === 'kendaraan'
+                                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                              }`}
+                            >
+                              🚗 Kendaraan ({duplicateGroups.filter(g => g.type === 'kendaraan').length})
+                            </button>
+                          </div>
+
+                          <div className="relative flex-1 max-w-sm">
+                            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                            <input
+                              type="text"
+                              value={duplicateSearchTerm}
+                              onChange={(e) => setDuplicateSearchTerm(e.target.value)}
+                              placeholder="Cari no. sertifikat, plat, nama..."
+                              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/30"
+                            />
+                            {duplicateSearchTerm && (
+                              <button
+                                type="button"
+                                onClick={() => setDuplicateSearchTerm('')}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* List of Groups */}
+                        <div className="space-y-3">
+                          {modalFilteredDuplicateGroups.length === 0 ? (
+                            <div className="text-center py-8 text-slate-500 text-xs">
+                              Tidak ada data ganda yang cocok dengan pencarian kata kunci "{duplicateSearchTerm}".
+                            </div>
+                          ) : (
+                            modalFilteredDuplicateGroups.map((group) => (
+                              <div
+                                key={group.key}
+                                className="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/60 border border-rose-200 dark:border-rose-900/60 hover:border-rose-400 transition-all space-y-3"
+                              >
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2.5">
+                                    <span className="p-2 rounded-xl bg-rose-600 text-white text-xs font-black shrink-0">
+                                      {group.type === 'tanah' ? '📜' : '🚗'}
+                                    </span>
+                                    <div>
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 dark:text-rose-400">
+                                          {group.type === 'tanah' ? 'Nomor Sertifikat Kembar' : 'Plat Nomor Kembar'}
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 text-[10px] font-extrabold border border-rose-300 dark:border-rose-800">
+                                          {group.count} Data Duplikat
+                                        </span>
+                                      </div>
+                                      <span className="font-mono text-sm sm:text-base font-black text-slate-900 dark:text-white block mt-0.5">
+                                        {group.identifier}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2 self-start sm:self-center">
+                                    <button
+                                      type="button"
+                                      onClick={() => setSelectedDuplicateGroup(group)}
+                                      className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black transition-colors cursor-pointer shadow-2xs flex items-center gap-1.5"
+                                    >
+                                      <span>Bandingkan &amp; Resolusi</span>
+                                      <ArrowRight className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Preview of Assets in this Group */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-700/60 text-xs">
+                                  {group.assets.map((a, i) => (
+                                    <div
+                                      key={a.id}
+                                      onClick={() => setSelectedDuplicateGroup(group)}
+                                      className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between hover:border-rose-400 cursor-pointer transition-colors"
+                                    >
+                                      <div>
+                                        <span className="text-[9px] font-mono text-slate-400 block">
+                                          Aset #{i + 1} • ID: {a.id}
+                                        </span>
+                                        <span className="font-bold text-slate-900 dark:text-white truncate block mt-0.5">
+                                          {a.type === 'tanah' ? `An. ${a.atasNamaSertifikat}` : `${a.merk} - ${a.atasNama}`}
+                                        </span>
+                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">
+                                          📍 {a.type === 'tanah' ? a.lokasi : (a.penanggungJawabDaerah || 'Umum')}
+                                        </span>
+                                      </div>
+                                      <div className="mt-2 pt-1 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-[9px] text-amber-700 dark:text-amber-400 font-semibold">
+                                        <span className="truncate">
+                                          📁 {((a as any).tempatSimpanBerkas && (a as any).tempatSimpanBerkas !== '-') ? (a as any).tempatSimpanBerkas : 'Belum isi'}
+                                        </span>
+                                        <span className="text-slate-400 font-normal">
+                                          {new Date(a.createdAt).toLocaleDateString('id-ID')}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="p-4 sm:p-5 border-t border-slate-150 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex items-center justify-between gap-3 shrink-0">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Tip: Pastikan setiap sertifikat tanah &amp; plat kendaraan bersifat unik untuk ketertiban arsip fisik &amp; audit BPK/Yayasan.
+                </span>
+                <div className="flex items-center gap-2">
+                  {totalDuplicateAssetsCount > 0 && !filterOnlyDuplicates && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterOnlyDuplicates(true);
+                        setShowDuplicateModal(false);
+                      }}
+                      className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors"
+                    >
+                      Filter Tabel Utama ({totalDuplicateAssetsCount})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowDuplicateModal(false);
+                      setSelectedDuplicateGroup(null);
+                    }}
+                    className="px-4 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {deleteConfirmId && (
           <div className="fixed inset-0 bg-black/70 z-55 flex items-center justify-center px-4">

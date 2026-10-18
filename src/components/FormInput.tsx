@@ -236,16 +236,32 @@ export default function FormInput({
     }
 
     if (activeType === 'tanah' && nomerSertifikat) {
-      const exists = assets.some(a => a.type === 'tanah' && a.nomerSertifikat?.toLowerCase().trim() === nomerSertifikat.toLowerCase().trim() && a.id !== editingAsset?.id);
-      if (exists) {
-        alert('Nomor Hak / Sertifikat sudah terdaftar. Data tidak boleh ganda.');
-        return;
+      const cleanInput = nomerSertifikat.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+      if (cleanInput.length >= 3) {
+        const duplicateAsset = assets.find((a): a is Extract<Asset, { type: 'tanah' }> => 
+          a.type === 'tanah' && 
+          !!a.nomerSertifikat && 
+          a.nomerSertifikat.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() === cleanInput && 
+          a.id !== editingAsset?.id
+        );
+        if (duplicateAsset) {
+          alert(`Nomor Hak / Sertifikat "${nomerSertifikat}" sudah terdaftar (Atas Nama: ${duplicateAsset.atasNamaSertifikat || '-'}). Data tidak boleh ganda.`);
+          return;
+        }
       }
     } else if (activeType === 'kendaraan' && nomorPolisi) {
-      const exists = assets.some(a => a.type === 'kendaraan' && a.nomorPolisi?.toLowerCase().trim() === nomorPolisi.toLowerCase().trim() && a.id !== editingAsset?.id);
-      if (exists) {
-        alert('Nomor Polisi sudah terdaftar. Data tidak boleh ganda.');
-        return;
+      const cleanPlate = nomorPolisi.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+      if (cleanPlate.length >= 2) {
+        const duplicateAsset = assets.find((a): a is Extract<Asset, { type: 'kendaraan' }> => 
+          a.type === 'kendaraan' && 
+          !!a.nomorPolisi && 
+          a.nomorPolisi.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() === cleanPlate && 
+          a.id !== editingAsset?.id
+        );
+        if (duplicateAsset) {
+          alert(`Nomor Polisi / Plat "${nomorPolisi}" sudah terdaftar (Merk: ${duplicateAsset.merk || '-'}, An: ${duplicateAsset.atasNama || '-'}). Data tidak boleh ganda.`);
+          return;
+        }
       }
     }
 

@@ -201,11 +201,6 @@ export default function Dashboard({
     { baik: 0, ringan: 0, berat: 0 }
   );
 
-  // Search & Filter for Tempat Simpan section
-  const [tempatSimpanSearch, setTempatSimpanSearch] = useState<string>('');
-  const [selectedStorageLocation, setSelectedStorageLocation] = useState<string>('all');
-  const [showAllStorageRows, setShowAllStorageRows] = useState<boolean>(false);
-
   // Tempat Simpan Berkas breakdown & statistics
   const tempatSimpanStats = useMemo(() => {
     const map = new Map<string, Asset[]>();
@@ -250,38 +245,6 @@ export default function Dashboard({
       totalAssets: assets.length
     };
   }, [assets]);
-
-  // Filtered assets for Tempat Simpan table
-  const filteredTempatSimpanAssets = useMemo(() => {
-    return assets.filter(asset => {
-      const loc = ((asset as any).tempatSimpanBerkas || '').trim();
-      const cleanLoc = loc && loc !== '-' ? loc : 'Belum Ditentukan / Belum Diisi';
-      
-      if (selectedStorageLocation !== 'all') {
-        if (selectedStorageLocation === 'belum') {
-          if (cleanLoc !== 'Belum Ditentukan / Belum Diisi') return false;
-        } else if (cleanLoc !== selectedStorageLocation) {
-          return false;
-        }
-      }
-
-      if (tempatSimpanSearch.trim()) {
-        const q = tempatSimpanSearch.toLowerCase();
-        const nama = asset.type === 'tanah' ? `${asset.jenisSertifikat} ${asset.nomerSertifikat} ${asset.atasNamaSertifikat}` :
-                     asset.type === 'kendaraan' ? `${asset.merk} ${asset.nomorPolisi} ${asset.atasNama}` :
-                     `${asset.namaBangunan}`;
-        const locSimpan = (asset as any).tempatSimpanBerkas || '';
-        const lokasiFisik = asset.type === 'kendaraan' ? (asset as any).penanggungJawabDaerah || '' : asset.lokasi || '';
-        return (
-          nama.toLowerCase().includes(q) ||
-          locSimpan.toLowerCase().includes(q) ||
-          lokasiFisik.toLowerCase().includes(q)
-        );
-      }
-
-      return true;
-    });
-  }, [assets, selectedStorageLocation, tempatSimpanSearch]);
 
   // Auto-play timer for Carousel (4 slides)
   const TOTAL_SLIDES = 4;
@@ -1223,7 +1186,7 @@ export default function Dashboard({
         {/* Card 4: Dokumen & Tempat Simpan Berkas */}
         <div 
           onClick={() => {
-            const el = document.getElementById('section-tempat-simpan');
+            const el = document.getElementById('section-kotak-simpan');
             if (el) {
               el.scrollIntoView({ behavior: 'smooth' });
             } else {
@@ -1343,8 +1306,8 @@ export default function Dashboard({
         </div>
       </div>
 
-      {/* 5. Informasi Tempat Simpan Berkas Fisik (Hasil Input Brankas & Lokasi Dokumen Asli) */}
-      <div id="section-tempat-simpan" className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border-2 border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-5">
+      {/* 5. Kotak Tempat Simpan Berkas Asli (Hasil Input Brankas & Lemari Arsip) */}
+      <div id="section-kotak-simpan" className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border-2 border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-5">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
@@ -1354,17 +1317,17 @@ export default function Dashboard({
             <div>
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60">
-                  📁 HASIL INPUT BERKAS
+                  📁 TEMPAT SIMPAN BERKAS ASLI
                 </span>
                 <span className="text-[10px] text-slate-400 font-mono hidden sm:inline">
                   {tempatSimpanStats.totalTerdata} dari {totalAssetsCount} berkas terdata
                 </span>
               </div>
               <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white uppercase tracking-wide mt-0.5">
-                Informasi Tempat Simpan Berkas Fisik
+                Kotak Tempat Simpan Berkas Asli
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Monitoring lokasi brankas dan lemari penyimpanan berkas asli sertifikat hasil input data aset.
+                Monitoring lokasi brankas &amp; lemari penyimpanan fisik dokumen asli hasil input aset. Klik kotak untuk melihat daftar berkas.
               </p>
             </div>
           </div>
@@ -1385,8 +1348,8 @@ export default function Dashboard({
           </div>
         </div>
 
-        {/* 1. Grid of Storage Locations Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* Kotak-Kotak Tempat Simpan Berkas Asli (Grid of Location Cards) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {tempatSimpanStats.locations.map((loc) => {
             const isUnknown = loc.isUnknown;
             return (
@@ -1408,45 +1371,45 @@ export default function Dashboard({
                       : `Seluruh dokumen dan berkas sertifikat yang disimpan di ${loc.name}`
                   });
                 }}
-                className={`p-4 rounded-2xl border transition-all cursor-pointer group flex flex-col justify-between ${
+                className={`p-4.5 rounded-2xl border-2 transition-all cursor-pointer group flex flex-col justify-between ${
                   isUnknown 
                     ? 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/80 hover:border-slate-400' 
-                    : 'bg-gradient-to-br from-amber-50/40 via-white to-sky-50/20 dark:from-slate-800/80 dark:to-slate-800/40 border-amber-200/80 dark:border-slate-700 hover:border-amber-400 dark:hover:border-amber-500 hover:shadow-md'
+                    : 'bg-gradient-to-br from-amber-50/50 via-white to-sky-50/20 dark:from-slate-800/80 dark:to-slate-800/40 border-amber-200 dark:border-slate-700 hover:border-amber-400 dark:hover:border-amber-500 hover:shadow-md'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="p-2 rounded-xl bg-amber-100/80 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-base">
+                    <span className="p-2 rounded-xl bg-amber-100/90 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-lg shadow-2xs">
                       {isUnknown ? '⚠️' : '🗄️'}
                     </span>
-                    <span className="text-[11px] font-black font-mono px-2 py-0.5 rounded-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 shadow-2xs">
+                    <span className="text-[11px] font-black font-mono px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 shadow-2xs">
                       {loc.total} Berkas
                     </span>
                   </div>
 
-                  <h4 className="text-xs font-black text-slate-900 dark:text-white mt-2.5 line-clamp-2 leading-snug group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                  <h4 className="text-sm font-black text-slate-900 dark:text-white mt-3 line-clamp-2 leading-snug group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
                     {loc.name}
                   </h4>
 
                   {/* Sample Document Tags Preview */}
-                  <div className="flex flex-wrap gap-1 mt-2">
-                    {loc.items.slice(0, 2).map((item) => (
+                  <div className="flex flex-wrap gap-1 mt-2.5">
+                    {loc.items.slice(0, 3).map((item) => (
                       <span 
                         key={item.id} 
-                        className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300 truncate max-w-[130px]"
+                        className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300 truncate max-w-[140px]"
                       >
                         {item.type === 'tanah' ? item.nomerSertifikat : (item as any).nomorPolisi || (item as any).namaBangunan}
                       </span>
                     ))}
-                    {loc.items.length > 2 && (
+                    {loc.items.length > 3 && (
                       <span className="text-[9px] text-slate-400 font-mono self-center">
-                        +{loc.items.length - 2} lagi
+                        +{loc.items.length - 3} lagi
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                <div className="pt-3 mt-3.5 border-t border-slate-150 dark:border-slate-800 flex items-center justify-between text-[11px]">
                   <span className={`font-semibold flex items-center gap-1 ${
                     loc.dipinjam > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
                   }`}>
@@ -1454,186 +1417,13 @@ export default function Dashboard({
                     <span>{loc.aman} di Tempat</span>
                   </span>
                   <span className="text-slate-400 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all flex items-center gap-0.5 text-[10px] font-bold">
-                    <span>Lihat</span>
+                    <span>Lihat Berkas</span>
                     <ArrowRight className="w-3 h-3" />
                   </span>
                 </div>
               </div>
             );
           })}
-        </div>
-
-        {/* 2. Interactive Search & Detailed Listing Table of Tempat Simpan Berkas */}
-        <div className="pt-2 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
-            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-              {/* Location Filter Dropdown */}
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
-                <select
-                  value={selectedStorageLocation}
-                  onChange={(e) => setSelectedStorageLocation(e.target.value)}
-                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-amber-500 cursor-pointer"
-                >
-                  <option value="all">Semua Lokasi Simpan ({totalAssetsCount})</option>
-                  {tempatSimpanStats.locations.map(l => (
-                    <option key={l.name} value={l.isUnknown ? 'belum' : l.name}>
-                      {l.name} ({l.total})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Quick Search */}
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Cari nomor sertifikat, nama berkas, tempat simpan..."
-                  value={tempatSimpanSearch}
-                  onChange={(e) => setTempatSimpanSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-500"
-                />
-              </div>
-            </div>
-
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium shrink-0 self-end sm:self-center">
-              Menampilkan {Math.min(filteredTempatSimpanAssets.length, showAllStorageRows ? filteredTempatSimpanAssets.length : 6)} dari {filteredTempatSimpanAssets.length} aset
-            </span>
-          </div>
-
-          {/* Table Container */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  <th className="py-2.5 px-3">No</th>
-                  <th className="py-2.5 px-3">Aset &amp; Sertifikat</th>
-                  <th className="py-2.5 px-3">Atas Nama &amp; Lokasi Aset</th>
-                  <th className="py-2.5 px-3 bg-amber-50/60 dark:bg-amber-950/30 text-amber-900 dark:text-amber-300">
-                    Tempat Simpan Berkas Asli (Hasil Input)
-                  </th>
-                  <th className="py-2.5 px-3 text-center">Status Berkas</th>
-                  <th className="py-2.5 px-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredTempatSimpanAssets.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400 text-xs">
-                      Tidak ada aset yang cocok dengan filter tempat simpan berkas.
-                    </td>
-                  </tr>
-                ) : (
-                  (showAllStorageRows ? filteredTempatSimpanAssets : filteredTempatSimpanAssets.slice(0, 6)).map((asset, idx) => {
-                    const simpanLoc = (asset as any).tempatSimpanBerkas;
-                    const hasSimpan = simpanLoc && simpanLoc !== '-';
-
-                    return (
-                      <tr 
-                        key={asset.id}
-                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors group cursor-pointer"
-                        onClick={() => {
-                          handleOpenDrawer({
-                            id: `single-${asset.id}`,
-                            title: asset.type === 'tanah' ? `${asset.jenisSertifikat} - ${asset.nomerSertifikat}` :
-                                   asset.type === 'kendaraan' ? `${asset.merk} (${asset.nomorPolisi})` : asset.namaBangunan,
-                            category: `Aset ${asset.type}`,
-                            iconText: asset.type === 'tanah' ? '🏘️' : asset.type === 'kendaraan' ? '🚐' : '🏢',
-                            count: 1,
-                            matchingAssets: [asset],
-                            desc: `Detail tempat simpan berkas fisik untuk aset ini.`
-                          });
-                        }}
-                      >
-                        <td className="py-2.5 px-3 font-mono text-[11px] text-slate-400">
-                          {idx + 1}
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <div className="flex items-center gap-2">
-                            <span className="text-base shrink-0">
-                              {asset.type === 'tanah' ? '📗' : asset.type === 'kendaraan' ? '🚐' : '🏢'}
-                            </span>
-                            <div className="min-w-0">
-                              <span className="font-black text-slate-900 dark:text-white block truncate">
-                                {asset.type === 'tanah' ? `${asset.jenisSertifikat} - No. ${asset.nomerSertifikat}` :
-                                 asset.type === 'kendaraan' ? `${asset.merk} (${asset.nomorPolisi})` : asset.namaBangunan}
-                              </span>
-                              <span className="text-[10px] text-slate-400 font-mono uppercase">
-                                Tipe: {asset.type}
-                              </span>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <span className="font-semibold text-slate-800 dark:text-slate-200 block truncate max-w-[200px]">
-                            {asset.type === 'tanah' ? `a.n. ${asset.atasNamaSertifikat}` :
-                             asset.type === 'kendaraan' ? `a.n. ${(asset as any).atasNama}` : '-'}
-                          </span>
-                          <span className="text-[10px] text-slate-400 truncate block max-w-[220px]">
-                            {asset.type === 'kendaraan' ? (asset as any).penanggungJawabDaerah || 'Madiun' : asset.lokasi}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 bg-amber-50/40 dark:bg-amber-950/20">
-                          {hasSimpan ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-100/80 dark:bg-amber-950 border border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200 font-bold text-xs shadow-2xs">
-                              <Archive className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
-                              <span className="truncate max-w-[250px]">{simpanLoc}</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 italic">
-                              <span>Belum ditentukan</span>
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-2.5 px-3 text-center">
-                          {asset.sedangDipinjam ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-[10px] font-bold text-rose-700 dark:text-rose-300">
-                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                              <span>Dipinjam</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                              <span>Aman di Brankas</span>
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-2.5 px-3 text-right">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onNavigateToTab('database');
-                            }}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                            title="Buka di Database"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Toggle View All */}
-          {filteredTempatSimpanAssets.length > 6 && (
-            <div className="text-center pt-1">
-              <button
-                type="button"
-                onClick={() => setShowAllStorageRows(!showAllStorageRows)}
-                className="px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-slate-700 dark:text-slate-300 hover:text-amber-900 dark:hover:text-amber-200 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer"
-              >
-                {showAllStorageRows 
-                  ? 'Tampilkan Lebih Sedikit (6 Berkas)' 
-                  : `Tampilkan Semua (${filteredTempatSimpanAssets.length} Berkas Fisik)`}
-              </button>
-            </div>
-          )}
         </div>
       </div>
 
