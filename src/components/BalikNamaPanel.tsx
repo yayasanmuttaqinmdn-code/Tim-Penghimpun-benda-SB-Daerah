@@ -50,7 +50,25 @@ export default function BalikNamaPanel({ assets, onSaveAsset, userRole = 'viewer
   // Assets current undergoing balik nama
   const inProgressAssets = assets.filter(a => a.sedangBalikNama === true);
 
-  // Assets that HAVE BEEN successfully transferred to Yayasan Pondok Pesantren Muttaqin Josenan
+  // Helper to check if owner is Yayasan (semua berkas yang berawalan yayasan / terkait yayasan)
+  const isOwnerYayasan = (name?: string): boolean => {
+    if (!name) return false;
+    let clean = name.toLowerCase().trim();
+    clean = clean.replace(/^(a\.n\.|an\.|an\s+|atas\s+nama\s+)/i, '').trim();
+    if (clean.startsWith('yayasan') || clean.includes('yayasan')) return true;
+    if (
+      clean.includes('muttaqin') || 
+      clean.includes('mutaqin') || 
+      clean.includes('josenan') ||
+      clean.includes('pesantren') ||
+      clean.includes('pondok')
+    ) {
+      return true;
+    }
+    return false;
+  };
+
+  // Assets that HAVE BEEN successfully transferred to Yayasan (or already under Yayasan)
   const completedAssets = assets.filter(a => {
     if (a.sedangBalikNama) return false;
 
@@ -60,18 +78,20 @@ export default function BalikNamaPanel({ assets, onSaveAsset, userRole = 'viewer
         ? a.atasNama 
         : '';
 
-    const normalizedOwnerName = (currentOwnerName || '').trim().toUpperCase();
-    return (
-      normalizedOwnerName === 'YAYASAN PONDOK PESANTREN MUTTAQIN JOSENAN MADIUN' || 
-      normalizedOwnerName === 'YAYASAN PONDOK PESANTREN MUTTAQIN JOSENAN' || 
-      normalizedOwnerName.includes('MUTTAQIN JOSENAN') ||
-      normalizedOwnerName.includes('MUTTAQIN')
-    );
+    return isOwnerYayasan(currentOwnerName);
   });
 
-  // Assets that are NOT currently in balik nama process AND NOT already owned by Yayasan Muttaqin Josenan
+  // Assets that are NOT currently in balik nama process AND NOT already owned by Yayasan
   const readyForQueueAssets = assets.filter(a => {
     if (a.sedangBalikNama) return false;
+
+    // Tanah wakaf resmi tidak perlu proses balik nama perorangan
+    if (a.type === 'tanah') {
+      const jenis = (a.jenisSertifikat || '').toUpperCase().trim();
+      if (jenis.includes('WAKAF') || jenis.includes('WAQAF') || jenis.includes('AIW') || jenis.includes('APAIW')) {
+        return false;
+      }
+    }
 
     const currentOwnerName = a.type === 'tanah' 
       ? a.atasNamaSertifikat 
@@ -79,13 +99,8 @@ export default function BalikNamaPanel({ assets, onSaveAsset, userRole = 'viewer
         ? a.atasNama 
         : '';
 
-    const normalizedOwnerName = (currentOwnerName || '').trim().toUpperCase();
-    if (
-      normalizedOwnerName === 'YAYASAN PONDOK PESANTREN MUTTAQIN JOSENAN MADIUN' || 
-      normalizedOwnerName === 'YAYASAN PONDOK PESANTREN MUTTAQIN JOSENAN' || 
-      normalizedOwnerName.includes('MUTTAQIN JOSENAN')
-    ) {
-      return false; // Already owned, no need to show in queue input list
+    if (isOwnerYayasan(currentOwnerName)) {
+      return false; // Sudah atas nama yayasan
     }
     return true;
   }).filter(a => {
@@ -478,7 +493,7 @@ export default function BalikNamaPanel({ assets, onSaveAsset, userRole = 'viewer
                     <div className="min-w-0">
                       <span className="block text-[8px] text-sky-600 dark:text-sky-400 font-extrabold uppercase tracking-wider">Pemilik Resmi Terdaftar</span>
                       <span className="text-[11px] font-black text-sky-950 dark:text-sky-200 block truncate">
-                        YAYASAN PONDOK PESANTREN MUTTAQIN JOSENAN MADIUN
+                        {(isTanah ? asset.atasNamaSertifikat : isKendaraan ? asset.atasNama : '') || 'YAYASAN'}
                       </span>
                     </div>
                   </div>
@@ -507,7 +522,7 @@ export default function BalikNamaPanel({ assets, onSaveAsset, userRole = 'viewer
                     ) : (
                       <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 italic">
                         <span className="text-sm">📝</span>
-                        <span className="text-[11px]">Sertifikat kepemilikan resmi atas nama Yayasan Pondok Pesantren Muttaqin Josenan seutuhnya.</span>
+                        <span className="text-[11px]">Sertifikat kepemilikan resmi atas nama Yayasan seutuhnya.</span>
                       </div>
                     )}
 

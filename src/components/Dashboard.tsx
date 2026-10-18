@@ -85,16 +85,30 @@ export default function Dashboard({
   const bangunanCount = bangunanAssets.length;
   const totalAssetsCount = assets.length;
 
-  // Helper to verify if atasNama matches Yayasan PP Muttaqin Josenan
-  const isAtasNamaYayasan = (name?: string) => {
+  // Helper to verify if atasNama matches Yayasan (semua berkas yang berawalan yayasan / terkait yayasan)
+  const isAtasNamaYayasan = (name?: string): boolean => {
     if (!name) return false;
-    const n = name.toLowerCase().trim();
-    return (
-      n.includes('muttaqin') || 
-      n.includes('mutaqin') || 
-      n.includes('josenan') ||
-      (n.includes('yayasan') && (n.includes('pesantren') || n.includes('pondok') || n.includes('pp')))
-    );
+    let clean = name.toLowerCase().trim();
+    // Bersihkan awalan umum seperti a.n., an., an, atas nama
+    clean = clean.replace(/^(a\.n\.|an\.|an\s+|atas\s+nama\s+)/i, '').trim();
+
+    // Semua berkas yang berawalan kata "yayasan" atau mengandung kata "yayasan" masuk rekapan yayasan
+    if (clean.startsWith('yayasan') || clean.includes('yayasan')) {
+      return true;
+    }
+
+    // Variasi penamaan pondok pesantren / muttaqin
+    if (
+      clean.includes('muttaqin') || 
+      clean.includes('mutaqin') || 
+      clean.includes('josenan') ||
+      clean.includes('pesantren') ||
+      clean.includes('pondok')
+    ) {
+      return true;
+    }
+
+    return false;
   };
 
   // Helper to safely parse land area
@@ -157,8 +171,9 @@ export default function Dashboard({
       jenis.includes('WAKAF') || 
       jenis.includes('WAQAF') || 
       jenis.includes('AIW') || 
-      jenis.includes('APAIW')
-    ) && isAtasNamaYayasan(a.atasNamaSertifikat);
+      jenis.includes('APAIW') ||
+      isAtasNamaYayasan(a.atasNamaSertifikat) && (jenis.includes('WAKAF') || jenis.includes('WAQAF'))
+    );
   });
   const countWakafYayasan = wakafAssetsYayasan.length;
   const luasWakafYayasan = wakafAssetsYayasan.reduce((sum, a) => sum + parseLuas(a.luasTanah), 0);
@@ -170,7 +185,12 @@ export default function Dashboard({
   const countSHGBYayasan = shgbAssetsYayasan.length;
   const luasSHGBYayasan = shgbAssetsYayasan.reduce((sum, a) => sum + parseLuas(a.luasTanah), 0);
 
-  const belumYayasanAssets = tanahAssets.filter(a => !isAtasNamaYayasan(a.atasNamaSertifikat));
+  const belumYayasanAssets = tanahAssets.filter(a => {
+    const jenis = (a.jenisSertifikat || '').toUpperCase().trim();
+    const isWaqaf = jenis.includes('WAKAF') || jenis.includes('WAQAF') || jenis.includes('AIW') || jenis.includes('APAIW');
+    if (isWaqaf) return false;
+    return !isAtasNamaYayasan(a.atasNamaSertifikat);
+  });
   const countBelumYayasan = belumYayasanAssets.length;
   const luasBelumYayasan = belumYayasanAssets.reduce((sum, a) => sum + parseLuas(a.luasTanah), 0);
 
@@ -386,7 +406,7 @@ export default function Dashboard({
       gradient: 'from-emerald-500 to-emerald-700',
       badgeBg: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
       iconText: '📗',
-      desc: 'Sertifikat Hak Milik resmi atas nama Yayasan PP Muttaqin Josenan',
+      desc: 'Sertifikat Hak Milik resmi terdaftar atas nama Yayasan',
       matchingAssets: shmAssetsYayasan
     },
     {
