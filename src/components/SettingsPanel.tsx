@@ -645,7 +645,7 @@ export default function SettingsPanel({
                 Tema Pilihan Tampilan
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Pilih kenyamanan visual antara Mode Terang (Light), Mode Gelap (Dark), atau Otomatis mengikuti sistem perangkat.
+                Pilih kenyamanan visual antara Mode Bening Kaca, Mode Gelap (Dark), atau Otomatis mengikuti sistem perangkat.
               </p>
             </div>
           </div>
@@ -661,9 +661,9 @@ export default function SettingsPanel({
               <Sun className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wide">Mode Terang (Light Mode)</p>
+              <p className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wide">Mode Bening Kaca (Titanium Glass)</p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed font-medium">
-                Tampilan bernuansa biru institusional dan putih bersih, optimal untuk pencahayaan ruangan kantor terang di siang hari.
+                Tampilan kaca bening tajam bernuansa baja titanium, obsidian gelap, dan aksen emas amber yang tegas dan modern.
               </p>
             </div>
           </div>

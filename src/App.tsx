@@ -449,7 +449,17 @@ export default function App() {
   const activeTabInfo = getTabInfo(currentTab);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans flex overflow-hidden transition-colors duration-200">
+    <div className="min-h-screen relative bg-transparent dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans flex overflow-hidden transition-colors duration-200">
+      {/* Ambient Armored Glass Backdrop (Khusus Mode Bening Kaca) */}
+      <div className="glass-ambient-canvas fixed inset-0 pointer-events-none z-0 dark:hidden overflow-hidden">
+        <div className="absolute -top-24 -left-24 w-[28rem] h-[28rem] rounded-full bg-slate-900/45 blur-3xl" />
+        <div className="absolute top-[18%] -right-20 w-[28rem] h-[28rem] rounded-full bg-blue-900/35 blur-3xl" />
+        <div className="absolute -bottom-24 left-[26%] w-[32rem] h-[32rem] rounded-full bg-slate-800/40 blur-3xl" />
+        <div className="absolute bottom-10 right-[18%] w-72 h-72 rounded-full bg-amber-600/28 blur-3xl" />
+        {/* Sharp diagonal steel light reflection */}
+        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/15 to-transparent -skew-y-12 scale-125 pointer-events-none" />
+      </div>
+
       {/* Visual Government-Inspired Left Sidebar Navigation */}
       <SidebarNav 
         currentTab={currentTab} 
@@ -466,29 +476,29 @@ export default function App() {
       />
 
       {/* Main Right Content Panel */}
-      <div className="flex-1 min-w-0 flex flex-col h-screen overflow-y-auto bg-slate-50 dark:bg-slate-950 transition-colors duration-200">
-        {/* Visual Government-Inspired Top Header */}
-        <header className="bg-sky-800 dark:bg-slate-900 border-b-4 border-sky-900 dark:border-sky-800 text-white py-2.5 px-4 sticky top-0 z-45 shadow-md transition-colors duration-200">
+      <div className="relative z-10 flex-1 min-w-0 flex flex-col h-screen overflow-y-auto bg-transparent dark:bg-slate-950 transition-colors duration-200">
+        {/* Top Header: Smoked Armored Glass with Amber Accent in Light Mode */}
+        <header className="bg-slate-950/72 dark:bg-slate-900 backdrop-blur-xl border-b-2 border-amber-500/45 dark:border-b-4 dark:border-sky-800 text-white py-2.5 px-4 sticky top-0 z-45 shadow-[0_10px_32px_-10px_rgba(2,6,23,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] dark:shadow-md transition-colors duration-200">
           <div className="w-full max-w-5xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               {/* Menu Toggle Button */}
               <button
                 onClick={() => setSidebarOpen(!sidebarOpen)}
-                className="p-1.5 hover:bg-sky-700/80 dark:hover:bg-slate-800 rounded-lg text-sky-100 hover:text-white transition-all cursor-pointer flex items-center justify-center mr-0.5"
+                className="p-1.5 hover:bg-white/10 dark:hover:bg-slate-800 rounded-lg text-slate-200 hover:text-amber-400 dark:text-sky-100 dark:hover:text-white transition-all cursor-pointer flex items-center justify-center mr-0.5"
                 title={sidebarOpen ? "Sembunyikan Menu" : "Tampilkan Menu"}
               >
                 <Menu className="w-4.5 h-4.5" />
               </button>
 
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 bg-white dark:bg-slate-100 rounded-lg flex items-center justify-center text-sky-800 dark:text-sky-900 font-black text-md shadow-sm">
+                <div className="w-8 h-8 bg-gradient-to-br from-amber-400 to-amber-600 dark:bg-none dark:bg-slate-100 rounded-lg flex items-center justify-center text-slate-950 dark:text-sky-900 font-black text-md shadow-md ring-1 ring-amber-200/50 dark:ring-0">
                   T
                 </div>
                 <div>
                   <h1 className="text-xs font-black tracking-wide text-white leading-none uppercase">
                     {sidebarOpen ? activeTabInfo.title : "TIM PENGHIMPUN BENDA SB"}
                   </h1>
-                  <p className="text-[9px] text-sky-300 dark:text-sky-400 uppercase tracking-widest font-extrabold mt-1 leading-none">
+                  <p className="text-[9px] text-amber-400 dark:text-sky-400 uppercase tracking-widest font-extrabold mt-1 leading-none">
                     {sidebarOpen ? activeTabInfo.subtitle : "DAERAH MADIUN"}
                   </p>
                 </div>
@@ -502,10 +512,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleSwitchToViewer}
-                  className="bg-amber-400 hover:bg-amber-300 active:scale-95 text-sky-950 text-[10px] px-2.5 py-1 rounded-full font-black flex items-center gap-1 transition-all cursor-pointer shadow-xs border border-amber-300"
+                  className="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 text-[10px] px-2.5 py-1 rounded-full font-black flex items-center gap-1 transition-all cursor-pointer shadow-xs border border-amber-300/80"
                   title="Klik untuk keluar dari Mode Admin (Kembali ke Mode Tamu)"
                 >
-                  <ShieldCheck className="w-3 h-3 text-sky-900" />
+                  <ShieldCheck className="w-3 h-3 text-slate-950" />
                   <span className="hidden sm:inline">Admin</span>
                   <span className="text-[9px] font-bold opacity-75">(Keluar)</span>
                 </button>
@@ -513,14 +523,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleSwitchToAdmin}
-                  className="bg-white/15 dark:bg-slate-800 hover:bg-white/25 dark:hover:bg-slate-700 active:scale-95 text-amber-300 w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer border border-white/20 dark:border-slate-700 shadow-xs"
+                  className="bg-white/10 dark:bg-slate-800 hover:bg-amber-500/20 dark:hover:bg-slate-700 active:scale-95 text-amber-400 dark:text-amber-300 w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer border border-white/20 dark:border-slate-700 shadow-xs"
                   title="Mode Terkunci (Mode Tamu) — Klik untuk Masuk PIN Admin"
                 >
                   <Lock className="w-3.5 h-3.5" />
                 </button>
               )}
 
-              {/* Theme Toggle (Dark / Light) */}
+              {/* Theme Toggle (Bening Kaca / Gelap) */}
               <ThemeToggle className="mr-0.5" />
 
               <button
@@ -531,7 +541,7 @@ export default function App() {
                   await loadAssets(googleToken);
                   showToast('Data berhasil disinkronkan!');
                 }}
-                className="bg-white/15 dark:bg-slate-800 hover:bg-white/25 dark:hover:bg-slate-700 active:scale-95 text-white border border-white/20 dark:border-slate-700 text-[10px] px-2.5 py-1 rounded-full font-black flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                className="bg-white/10 dark:bg-slate-800 hover:bg-white/20 dark:hover:bg-slate-700 active:scale-95 text-white border border-white/20 dark:border-slate-700 text-[10px] px-2.5 py-1 rounded-full font-black flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                 title="Tarik data terbaru dari Google Sheets & Server sekarang"
               >
                 <RefreshCw className={`w-3 h-3 ${syncStatus === 'pending' ? 'animate-spin' : ''}`} />
@@ -539,17 +549,17 @@ export default function App() {
               </button>
 
               {syncStatus === 'synced' && (
-                <span className="bg-sky-500/20 text-sky-300 dark:bg-sky-500/15 dark:text-sky-300 border border-sky-500/30 text-[10px] px-2 py-0.5 rounded-full font-extrabold flex items-center gap-1">
+                <span className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 text-[10px] px-2 py-0.5 rounded-full font-extrabold flex items-center gap-1">
                   <Wifi className="w-3 h-3" /> Online
                 </span>
               )}
               {syncStatus === 'pending' && (
-                <span className="bg-amber-500/20 text-amber-300 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded-full font-extrabold flex items-center gap-1 animate-pulse">
+                <span className="bg-amber-500/15 text-amber-300 border border-amber-400/35 text-[10px] px-2 py-0.5 rounded-full font-extrabold flex items-center gap-1 animate-pulse">
                   <RefreshCw className="w-3 h-3 animate-spin" /> Sinkron
                 </span>
               )}
               {syncStatus === 'offline' && (
-                <span className="bg-rose-500/20 text-rose-300 dark:bg-rose-500/15 dark:text-rose-300 border border-rose-500/30 text-[10px] px-2 py-0.5 rounded-full font-extrabold flex items-center gap-1">
+                <span className="bg-rose-500/15 text-rose-300 border border-rose-400/35 text-[10px] px-2 py-0.5 rounded-full font-extrabold flex items-center gap-1">
                   <WifiOff className="w-3 h-3" /> Offline
                 </span>
               )}
@@ -558,7 +568,7 @@ export default function App() {
               {sheetsConnected ? (
                 <button 
                   onClick={() => setCurrentTab('dashboard')}
-                  className="px-2 py-0.5 rounded-full text-[10px] font-extrabold flex items-center gap-1 transition-all cursor-pointer bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30"
+                  className="px-2 py-0.5 rounded-full text-[10px] font-extrabold flex items-center gap-1 transition-all cursor-pointer bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/25"
                   title="Google Sheets / Apps Script Aktif & Terhubung"
                 >
                   <CheckCircle2 className="w-3 h-3 text-emerald-400" />
@@ -567,7 +577,7 @@ export default function App() {
               ) : googleUser ? (
                 <button 
                   onClick={() => setCurrentTab('dashboard')}
-                  className="px-2 py-0.5 rounded-full text-[10px] font-extrabold flex items-center gap-1 transition-all cursor-pointer bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30"
+                  className="px-2 py-0.5 rounded-full text-[10px] font-extrabold flex items-center gap-1 transition-all cursor-pointer bg-amber-500/15 text-amber-300 border border-amber-400/35 hover:bg-amber-500/25"
                   title={sheetsError || 'Perlu verifikasi Spreadsheet'}
                 >
                   <RefreshCw className="w-3 h-3 text-amber-300" />
@@ -576,10 +586,10 @@ export default function App() {
               ) : (
                 <button
                   onClick={() => setCurrentTab('settings')}
-                  className="bg-white/10 dark:bg-slate-800 hover:bg-white/20 dark:hover:bg-slate-700 text-sky-100 hover:text-white border border-white/20 dark:border-slate-700 text-[10px] px-2 py-0.5 rounded-full font-bold flex items-center gap-1 transition-all cursor-pointer"
+                  className="bg-white/10 dark:bg-slate-800 hover:bg-white/20 dark:hover:bg-slate-700 text-slate-200 hover:text-white border border-white/20 dark:border-slate-700 text-[10px] px-2 py-0.5 rounded-full font-bold flex items-center gap-1 transition-all cursor-pointer"
                   title="Hubungkan database dengan Google Sheets / Apps Script"
                 >
-                  <Database className="w-3 h-3 text-sky-300" />
+                  <Database className="w-3 h-3 text-amber-400 dark:text-sky-300" />
                   <span className="hidden sm:inline">Hubungkan Sheets</span>
                 </button>
               )}
@@ -870,7 +880,7 @@ export default function App() {
             exit={{ opacity: 0, y: 30, scale: 0.95 }}
             className="fixed bottom-6 left-4 right-4 z-55 flex justify-center"
           >
-            <div className="bg-slate-900 border border-slate-800 text-white font-semibold text-xs py-3 px-4 rounded-xl shadow-lg flex items-center gap-2 max-w-sm">
+            <div className="toast-glass bg-slate-900 border border-slate-800 text-white font-semibold text-xs py-3 px-4 rounded-xl shadow-lg flex items-center gap-2 max-w-sm">
               <CheckCircle2 className="w-4 h-4 text-sky-400 flex-shrink-0" />
               <span>{toastMessage}</span>
             </div>

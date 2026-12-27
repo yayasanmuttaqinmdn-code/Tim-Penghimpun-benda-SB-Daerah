@@ -581,7 +581,7 @@ export default function Dashboard({
         <motion.div
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-3xl border-2 border-amber-300 dark:border-amber-700/80 bg-gradient-to-br from-amber-50 via-orange-50/90 to-rose-50/80 dark:from-amber-950/50 dark:via-orange-950/40 dark:to-rose-950/30 p-4 sm:p-5 shadow-sm"
+          className="rounded-3xl border border-amber-500/60 dark:border-2 dark:border-amber-700/80 bg-gradient-to-br from-amber-500/20 via-orange-600/14 to-rose-700/15 dark:from-amber-950/50 dark:via-orange-950/40 dark:to-rose-950/30 backdrop-blur-xl p-4 sm:p-5 shadow-[0_14px_34px_-12px_rgba(2,6,23,0.34),inset_0_1px_0_rgba(255,255,255,0.55)] dark:shadow-sm"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5">
             <div className="flex items-start gap-3">
@@ -743,7 +743,7 @@ export default function Dashboard({
       )}
 
       {/* 2. Executive Featured Carousel (Kartu Sorotan Geser Ringkas & Interaktif) */}
-      <div className="relative bg-gradient-to-br from-sky-900 via-sky-950 to-slate-900 text-white rounded-3xl p-5 sm:p-6 shadow-md border border-sky-800/40 overflow-hidden select-none">
+      <div className="relative bg-gradient-to-br from-slate-950/82 via-slate-900/74 to-zinc-900/78 dark:from-sky-900 dark:via-sky-950 dark:to-slate-900 backdrop-blur-xl text-white rounded-3xl p-5 sm:p-6 shadow-[0_16px_42px_-12px_rgba(2,6,23,0.58),inset_0_1px_0_rgba(255,255,255,0.22)] dark:shadow-md border border-white/20 dark:border-sky-800/40 overflow-hidden select-none">
         {/* Glow Accents */}
         <div className="absolute -top-16 -right-16 w-60 h-60 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-16 -left-16 w-60 h-60 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />

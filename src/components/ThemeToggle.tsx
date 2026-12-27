@@ -12,7 +12,7 @@ export default function ThemeToggle({ className = '', variant = 'compact' }: The
 
   if (variant === 'segmented') {
     const options: { mode: ThemeMode; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-      { mode: 'light', label: 'Terang', icon: Sun },
+      { mode: 'light', label: 'Bening Kaca', icon: Sun },
       { mode: 'dark', label: 'Gelap', icon: Moon },
       { mode: 'system', label: 'Otomatis', icon: Laptop },
     ];
@@ -29,7 +29,7 @@ export default function ThemeToggle({ className = '', variant = 'compact' }: The
               onClick={() => setTheme(opt.mode)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-white dark:bg-sky-600 text-sky-850 dark:text-white shadow-xs'
+                  ? 'bg-white dark:bg-sky-600 text-sky-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -49,18 +49,18 @@ export default function ThemeToggle({ className = '', variant = 'compact' }: The
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
-      title={isDark ? 'Klik untuk Mode Terang (Light Mode)' : 'Klik untuk Mode Gelap (Dark Mode)'}
+      aria-label={isDark ? 'Ganti ke Mode Bening Kaca' : 'Ganti ke Mode Gelap'}
+      title={isDark ? 'Klik untuk Mode Bening Kaca (Glass Mode)' : 'Klik untuk Mode Gelap (Dark Mode)'}
       className={`relative inline-flex items-center justify-center p-1.5 rounded-full border transition-all cursor-pointer ${
         isDark
           ? 'bg-slate-800/90 hover:bg-slate-700 border-amber-400/40 text-amber-300 hover:text-amber-200 shadow-xs'
-          : 'bg-white/15 hover:bg-white/25 border-white/25 text-amber-300 hover:text-amber-200 shadow-xs'
+          : 'bg-white/12 hover:bg-white/22 border-white/25 text-amber-400 hover:text-amber-300 shadow-xs'
       } ${className}`}
     >
       {isDark ? (
         <Sun className="w-3.5 h-3.5 text-amber-300 transition-transform hover:rotate-45" />
       ) : (
-        <Moon className="w-3.5 h-3.5 text-sky-200 transition-transform hover:-rotate-12" />
+        <Moon className="w-3.5 h-3.5 text-amber-400 transition-transform hover:-rotate-12" />
       )}
     </button>
   );

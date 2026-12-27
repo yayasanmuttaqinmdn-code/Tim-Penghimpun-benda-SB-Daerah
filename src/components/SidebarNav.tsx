@@ -64,25 +64,25 @@ export default function SidebarNav({
   };
 
   const navContent = (
-    <div className="flex flex-col h-full justify-between bg-sky-800 dark:bg-slate-900 text-white select-none transition-colors duration-200">
+    <div className="flex flex-col h-full justify-between bg-slate-950/74 dark:bg-slate-900 backdrop-blur-xl text-white select-none transition-colors duration-200">
       {/* UPPER PART */}
       <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden pt-4 px-3 space-y-4">
         {/* Header & Logo */}
-        <div className="flex items-center justify-between pb-3 border-b border-sky-700/60 dark:border-slate-800 min-h-[48px]">
+        <div className="flex items-center justify-between pb-3 border-b border-white/15 dark:border-slate-800 min-h-[48px]">
           <div className="flex items-center gap-2.5 px-1">
-            <div className="w-8 h-8 flex-shrink-0 bg-white dark:bg-slate-100 rounded-lg flex items-center justify-center font-black text-md shadow-md text-sky-800 dark:text-sky-900">
+            <div className="w-8 h-8 flex-shrink-0 bg-gradient-to-br from-amber-400 to-amber-600 dark:bg-none dark:bg-slate-100 rounded-lg flex items-center justify-center font-black text-md shadow-md text-slate-950 dark:text-sky-900 ring-1 ring-amber-200/50 dark:ring-0">
               T
             </div>
             <div className="leading-tight">
               <h2 className="text-[11px] font-black tracking-wide text-white uppercase">TIM BENDA SB</h2>
-              <p className="text-[8px] text-sky-300 dark:text-sky-400 font-black tracking-wider leading-none mt-0.5 uppercase">DAERAH MADIUN</p>
+              <p className="text-[8px] text-amber-400 dark:text-sky-400 font-black tracking-wider leading-none mt-0.5 uppercase">DAERAH MADIUN</p>
             </div>
           </div>
 
           {/* Mobile close button (X) */}
           <button
             onClick={() => setIsOpen(false)}
-            className="p-1.5 hover:bg-sky-700 dark:hover:bg-slate-800 rounded-lg text-sky-200 hover:text-white transition-all cursor-pointer lg:hidden"
+            className="p-1.5 hover:bg-white/10 dark:hover:bg-slate-800 rounded-lg text-slate-300 hover:text-amber-400 dark:text-sky-200 dark:hover:text-white transition-all cursor-pointer lg:hidden"
             title="Tutup Menu"
           >
             <X className="w-4.5 h-4.5" />
@@ -101,11 +101,11 @@ export default function SidebarNav({
                 onClick={() => handleTabClick(tab.id)}
                 className={`relative w-full flex items-center py-2.5 px-3 rounded-xl transition-all duration-150 cursor-pointer text-left focus:outline-none ${
                   isActive 
-                    ? 'bg-amber-400 dark:bg-sky-600 text-sky-950 dark:text-white font-black shadow-md border-r-4 border-amber-600 dark:border-sky-400' 
-                    : 'text-sky-100 dark:text-slate-300 hover:bg-sky-700 dark:hover:bg-slate-800 hover:text-white'
+                    ? 'bg-gradient-to-r from-amber-500/95 to-amber-600/85 dark:bg-none dark:bg-sky-600 text-slate-950 dark:text-white font-black shadow-[0_6px_20px_-6px_rgba(245,158,11,0.55)] border border-amber-300/60 dark:border-r-4 dark:border-y-0 dark:border-l-0 dark:border-sky-400' 
+                    : 'text-slate-300 hover:bg-white/10 dark:hover:bg-slate-800 hover:text-white'
                 }`}
               >
-                <Icon className={`w-4.5 h-4.5 flex-shrink-0 ${isActive ? 'stroke-[2.5]' : 'stroke-[1.5]'}`} />
+                <Icon className={`w-4.5 h-4.5 flex-shrink-0 ${isActive ? 'stroke-[2.5]' : 'stroke-[1.75]'}`} />
                 
                 <span className="text-xs tracking-wide whitespace-nowrap ml-3 font-semibold">
                   {tab.label}
@@ -113,7 +113,7 @@ export default function SidebarNav({
                 
                 {/* Badge count for database records */}
                 {tab.id === 'database' && totalCount > 0 && (
-                  <span className="absolute right-3 bg-rose-600 text-white font-extrabold text-[9px] rounded-full h-4 min-w-[18px] px-1 flex items-center justify-center border border-sky-800 dark:border-slate-800">
+                  <span className="absolute right-3 bg-rose-600 text-white font-extrabold text-[9px] rounded-full h-4 min-w-[18px] px-1 flex items-center justify-center border border-slate-900 dark:border-slate-800 shadow-xs">
                     {totalCount}
                   </span>
                 )}
@@ -124,17 +124,17 @@ export default function SidebarNav({
       </div>
 
       {/* LOWER PART / FOOTER SECTION */}
-      <div className="p-3 border-t border-sky-700/40 dark:border-slate-800 bg-sky-900/40 dark:bg-slate-950/60 space-y-2.5">
+      <div className="p-3 border-t border-white/15 dark:border-slate-800 bg-black/25 dark:bg-slate-950/60 space-y-2.5">
         {/* Role Status and Quick Switch */}
         {userRole === 'admin' ? (
-          <div className="p-2 rounded-xl bg-sky-950/60 dark:bg-slate-900/80 border border-sky-700/50 dark:border-slate-800 flex items-center justify-between gap-1.5">
+          <div className="p-2 rounded-xl bg-white/10 dark:bg-slate-900/80 border border-white/15 dark:border-slate-800 flex items-center justify-between gap-1.5 shadow-2xs">
             <div className="flex items-center gap-1.5 min-w-0">
               <div className="w-2 h-2 rounded-full shrink-0 bg-amber-400 animate-pulse" />
               <div className="truncate">
-                <span className="block text-[9px] font-black uppercase text-sky-200 dark:text-slate-400 leading-none">
+                <span className="block text-[9px] font-black uppercase text-amber-300 dark:text-slate-400 leading-none">
                   Mode Admin
                 </span>
-                <span className="text-[8px] text-sky-300/70 dark:text-slate-500 font-medium">
+                <span className="text-[8px] text-slate-300 dark:text-slate-500 font-medium">
                   Akses Penuh
                 </span>
               </div>
@@ -153,7 +153,7 @@ export default function SidebarNav({
             <button
               type="button"
               onClick={onSwitchToAdmin}
-              className="w-full py-2 px-3 bg-sky-950/70 hover:bg-amber-400 hover:text-sky-950 text-amber-300 rounded-xl transition-all cursor-pointer border border-sky-700/50 dark:border-slate-800 shadow-xs flex items-center justify-center gap-2 active:scale-95"
+              className="w-full py-2 px-3 bg-white/10 dark:bg-sky-950/70 hover:bg-amber-500 hover:text-slate-950 text-amber-400 dark:text-amber-300 rounded-xl transition-all cursor-pointer border border-white/15 dark:border-slate-800 shadow-xs flex items-center justify-center gap-2 active:scale-95"
               title="Mode Terkunci (Mode Tamu) — Klik untuk Buka dengan PIN Admin"
             >
               <Lock className="w-4 h-4 stroke-[2.5]" />
@@ -162,11 +162,11 @@ export default function SidebarNav({
         )}
 
         <div className="space-y-1 w-full">
-          <div className="flex items-center justify-between text-[10px] text-sky-300 dark:text-sky-400 leading-tight">
+          <div className="flex items-center justify-between text-[10px] text-slate-300 dark:text-sky-400 leading-tight">
             <span className="font-semibold">Sistem Status</span>
-            <span className="font-mono text-[9px] bg-sky-900/80 dark:bg-slate-800 px-1.5 py-0.5 rounded border border-sky-800/50 dark:border-slate-700 text-white font-bold">v2.0</span>
+            <span className="font-mono text-[9px] bg-white/10 dark:bg-slate-800 px-1.5 py-0.5 rounded border border-white/15 dark:border-slate-700 text-amber-300 dark:text-white font-bold">v2.0</span>
           </div>
-          <p className="text-[9px] text-sky-200/80 dark:text-slate-400 leading-normal font-medium">
+          <p className="text-[9px] text-slate-400 leading-normal font-medium">
             Sistem Informasi Manajemen data aset Daerah Madiun
           </p>
         </div>
@@ -192,7 +192,7 @@ export default function SidebarNav({
               animate={{ x: 0 }}
               exit={{ x: -280 }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="fixed inset-y-0 left-0 z-55 w-64 shadow-2xl lg:hidden flex flex-col border-r-4 border-sky-950"
+              className="fixed inset-y-0 left-0 z-55 w-64 shadow-2xl lg:hidden flex flex-col border-r border-white/15 dark:border-r-4 dark:border-sky-950"
             >
               {navContent}
             </motion.aside>
@@ -202,7 +202,7 @@ export default function SidebarNav({
 
       {/* 2. DESKTOP PERMANENT / TOGGLEABLE IN-FLOW SIDEBAR (NEVER OVERLAPS CONTENT) */}
       <aside
-        className={`hidden lg:flex flex-col flex-shrink-0 h-screen transition-all duration-250 ease-in-out border-r-4 border-sky-950 dark:border-slate-800 z-20 ${
+        className={`hidden lg:flex flex-col flex-shrink-0 h-screen transition-all duration-250 ease-in-out border-r border-white/15 dark:border-r-4 dark:border-slate-800 shadow-[6px_0_32px_-12px_rgba(2,6,23,0.5)] dark:shadow-none z-20 ${
           isOpen ? 'w-64' : 'w-0 overflow-hidden border-r-0'
         }`}
       >

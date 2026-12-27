@@ -21,7 +21,7 @@ export default function MenuHeroBanner({
     <motion.div
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="relative overflow-hidden bg-gradient-to-r from-sky-800 to-sky-950 dark:from-slate-900 dark:via-sky-950 dark:to-slate-900 p-5 sm:p-6 rounded-3xl text-white shadow-md border border-sky-700/30 dark:border-slate-800 transition-colors duration-200"
+      className="relative overflow-hidden bg-gradient-to-br from-slate-950/78 via-slate-900/72 to-zinc-900/76 dark:from-slate-900 dark:via-sky-950 dark:to-slate-900 backdrop-blur-xl p-5 sm:p-6 rounded-3xl text-white shadow-[0_16px_40px_-12px_rgba(2,6,23,0.55),inset_0_1px_0_rgba(255,255,255,0.22)] dark:shadow-md border border-white/20 dark:border-slate-800 transition-colors duration-200"
     >
       {/* Geometric chevron watermark */}
       <div className="absolute right-0 top-0 translate-x-1/4 -translate-y-1/4 opacity-10 pointer-events-none">
@@ -45,14 +45,14 @@ export default function MenuHeroBanner({
 
         {/* Bottom Row: Logo "T" + Title & Subtitle */}
         <div className="flex items-center gap-3.5 pt-1">
-          <div className="w-11 h-11 bg-white text-sky-800 rounded-2xl shadow-md flex items-center justify-center shrink-0 border border-white/40 font-black text-xl select-none">
+          <div className="w-11 h-11 bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 rounded-2xl shadow-lg flex items-center justify-center shrink-0 border border-amber-200/60 font-black text-xl select-none">
             {iconLetter}
           </div>
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-tight uppercase">
               {title}
             </h1>
-            <p className="text-sky-200 text-xs mt-1">
+            <p className="text-slate-300 text-xs mt-1">
               {subtitle}
             </p>
           </div>
