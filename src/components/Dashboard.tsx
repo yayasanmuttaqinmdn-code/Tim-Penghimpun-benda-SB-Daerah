@@ -26,7 +26,9 @@ import {
   Box,
   Lock,
   Filter,
-  Layers
+  Layers,
+  AlertTriangle,
+  Calendar
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Asset, AsetTanah, AsetKendaraan, AsetBangunan } from '../types';
@@ -210,6 +212,106 @@ export default function Dashboard({
     {} as Record<string, number>
   );
 
+  // Deteksi peringatan pajak kendaraan bulan ini
+  const nowDate = new Date();
+  const bulanIniIndex = nowDate.getMonth();
+  const tahunIni = nowDate.getFullYear();
+  const tanggalHariIni = nowDate.getDate();
+  const BULAN_INDONESIA = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+  const bulanIniNama = BULAN_INDONESIA[bulanIniIndex];
+
+  const parsePajakInfo = (raw?: string): { monthIndex: number | null; day: number | null; year: number | null } => {
+    if (!raw || !raw.trim()) return { monthIndex: null, day: null, year: null };
+    const text = raw.toLowerCase().trim();
+
+    const monthAliases: Array<{ idx: number; patterns: string[] }> = [
+      { idx: 0, patterns: ['januari', 'jan'] },
+      { idx: 1, patterns: ['februari', 'feb'] },
+      { idx: 2, patterns: ['maret', 'mar'] },
+      { idx: 3, patterns: ['april', 'apr'] },
+      { idx: 4, patterns: ['mei', 'may'] },
+      { idx: 5, patterns: ['juni', 'jun'] },
+      { idx: 6, patterns: ['juli', 'jul'] },
+      { idx: 7, patterns: ['agustus', 'agt', 'agu', 'aug'] },
+      { idx: 8, patterns: ['september', 'sep'] },
+      { idx: 9, patterns: ['oktober', 'okt', 'oct'] },
+      { idx: 10, patterns: ['november', 'nov', 'nop'] },
+      { idx: 11, patterns: ['desember', 'des', 'dec'] },
+    ];
+
+    let monthIndex: number | null = null;
+    for (const m of monthAliases) {
+      if (m.patterns.some(p => new RegExp(`\\b${p}\\b`, 'i').test(text))) {
+        monthIndex = m.idx;
+        break;
+      }
+    }
+
+    const yearMatch = text.match(/\b(19\d{2}|20\d{2})\b/);
+    const year = yearMatch ? parseInt(yearMatch[1], 10) : null;
+
+    const textWithoutYear = yearMatch ? text.replace(yearMatch[0], '') : text;
+    const dayMatch = textWithoutYear.match(/\b([1-9]|[12]\d|3[01])\b/);
+    const day = dayMatch ? parseInt(dayMatch[1], 10) : null;
+
+    return { monthIndex, day, year };
+  };
+
+  const pajakBulanIniItems = useMemo(() => {
+    const items = kendaraanAssets
+      .map(asset => {
+        const parsed = parsePajakInfo(asset.tanggalBulanPajak);
+        if (parsed.monthIndex !== bulanIniIndex) return null;
+
+        let status: 'lewat-tahun' | 'batas-akhir' | 'tahunan' = 'tahunan';
+        if (parsed.year !== null && parsed.year < tahunIni) {
+          status = 'lewat-tahun';
+        } else if (parsed.year !== null && parsed.year === tahunIni) {
+          status = 'batas-akhir';
+        }
+
+        const dayDiff = parsed.day !== null ? parsed.day - tanggalHariIni : null;
+
+        return {
+          asset,
+          day: parsed.day,
+          year: parsed.year,
+          status,
+          dayDiff,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    const statusPriority = { 'lewat-tahun': 0, 'batas-akhir': 1, 'tahunan': 2 };
+    items.sort((a, b) => {
+      if (statusPriority[a.status] !== statusPriority[b.status]) {
+        return statusPriority[a.status] - statusPriority[b.status];
+      }
+      if (a.day !== null && b.day !== null) return a.day - b.day;
+      if (a.day !== null) return -1;
+      if (b.day !== null) return 1;
+      return (a.asset.nomorPolisi || '').localeCompare(b.asset.nomorPolisi || '');
+    });
+
+    return items;
+  }, [kendaraanAssets, bulanIniIndex, tahunIni, tanggalHariIni]);
+
+  const pajakBulanIniAssets = useMemo(
+    () => pajakBulanIniItems.map(item => item.asset),
+    [pajakBulanIniItems]
+  );
+
+  const pajakBulanIniIdSet = useMemo(
+    () => new Set(pajakBulanIniAssets.map(a => a.id)),
+    [pajakBulanIniAssets]
+  );
+
+  const pajakLewatTahunCount = pajakBulanIniItems.filter(i => i.status === 'lewat-tahun').length;
+  const pajakBatasAkhirCount = pajakBulanIniItems.filter(i => i.status === 'batas-akhir').length;
+
   const bangunanKondisi = bangunanAssets.reduce(
     (acc, curr: any) => {
       const cond = curr.kondisi;
@@ -351,7 +453,8 @@ export default function Dashboard({
       return (
         (a.nomorPolisi || '').toLowerCase().includes(q) ||
         (a.merk || '').toLowerCase().includes(q) ||
-        (a.atasNama || '').toLowerCase().includes(q)
+        (a.atasNama || '').toLowerCase().includes(q) ||
+        (a.tanggalBulanPajak || '').toLowerCase().includes(q)
       );
     } else if (a.type === 'bangunan') {
       return (
@@ -472,6 +575,172 @@ export default function Dashboard({
           </button>
         }
       />
+
+      {/* Peringatan Pajak Kendaraan Bulan Ini */}
+      {pajakBulanIniItems.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-3xl border-2 border-amber-300 dark:border-amber-700/80 bg-gradient-to-br from-amber-50 via-orange-50/90 to-rose-50/80 dark:from-amber-950/50 dark:via-orange-950/40 dark:to-rose-950/30 p-4 sm:p-5 shadow-sm"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-2xl bg-amber-500 text-white shadow-sm shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight">
+                    Peringatan Pajak Kendaraan Bulan {bulanIniNama} {tahunIni}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white">
+                    {pajakBulanIniItems.length} Unit
+                  </span>
+                  {pajakLewatTahunCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200 border border-rose-200 dark:border-rose-800">
+                      {pajakLewatTahunCount} Lewat Batas Tahun
+                    </span>
+                  )}
+                  {pajakBatasAkhirCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 dark:bg-orange-900/60 dark:text-orange-200 border border-orange-200 dark:border-orange-800">
+                      {pajakBatasAkhirCount} Ganti Plat / 5 Tahunan
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5">
+                  Terdapat {pajakBulanIniItems.length} kendaraan yang perlu dibayar pajaknya pada bulan {bulanIniNama}. Segera periksa jadwal jatuh tempo dan siapkan berkas STNK.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  handleOpenDrawer({
+                    id: 'pajak-bulan-ini',
+                    title: `Pajak Kendaraan Bulan ${bulanIniNama} ${tahunIni}`,
+                    category: 'Peringatan Pajak',
+                    iconText: '🚨',
+                    count: pajakBulanIniAssets.length,
+                    matchingAssets: pajakBulanIniAssets,
+                    badgeBg: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200',
+                    desc: `Daftar unit kendaraan dengan jadwal pajak pada bulan ${bulanIniNama}.`
+                  })
+                }
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Lihat Daftar ({pajakBulanIniItems.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateToTab('database')}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/80 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-900 text-amber-900 dark:text-amber-200 border border-amber-300/80 dark:border-amber-700 transition-colors cursor-pointer"
+              >
+                Buka Database
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {pajakBulanIniItems.slice(0, 4).map(({ asset, status, dayDiff }) => {
+              const countdownText =
+                dayDiff === null
+                  ? `Bulan ${bulanIniNama}`
+                  : dayDiff === 0
+                    ? 'Jatuh Tempo Hari Ini'
+                    : dayDiff < 0
+                      ? `Lewat ${Math.abs(dayDiff)} Hari`
+                      : `${dayDiff} Hari Lagi`;
+
+              const statusLabel =
+                status === 'lewat-tahun'
+                  ? 'Lewat Batas Tahun'
+                  : status === 'batas-akhir'
+                    ? '5 Tahunan / Ganti Plat'
+                    : 'Pajak Tahunan';
+
+              const cardAccent =
+                status === 'lewat-tahun' || (dayDiff !== null && dayDiff <= 0)
+                  ? 'border-rose-300 dark:border-rose-800/80 bg-white/95 dark:bg-slate-900/90'
+                  : 'border-amber-200/90 dark:border-amber-800/70 bg-white/90 dark:bg-slate-900/80';
+
+              const badgeStyle =
+                status === 'lewat-tahun' || (dayDiff !== null && dayDiff < 0)
+                  ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-200'
+                  : dayDiff === 0 || status === 'batas-akhir'
+                    ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/80 dark:text-orange-200'
+                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-200';
+
+              return (
+                <button
+                  key={asset.id}
+                  type="button"
+                  onClick={() =>
+                    handleOpenDrawer({
+                      id: 'pajak-bulan-ini',
+                      title: `Pajak Kendaraan Bulan ${bulanIniNama} ${tahunIni}`,
+                      category: 'Peringatan Pajak',
+                      iconText: '🚨',
+                      count: pajakBulanIniAssets.length,
+                      matchingAssets: pajakBulanIniAssets,
+                      badgeBg: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200',
+                      desc: `Daftar unit kendaraan dengan jadwal pajak pada bulan ${bulanIniNama}.`
+                    })
+                  }
+                  className={`text-left p-3 rounded-2xl border transition-all hover:shadow-md hover:-translate-y-0.5 cursor-pointer ${cardAccent}`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="font-mono text-xs font-black text-slate-900 dark:text-white truncate">
+                      {asset.nomorPolisi}
+                    </span>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${badgeStyle}`}>
+                      {countdownText}
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 truncate">
+                    {asset.merk || asset.jenisKendaraan || 'Kendaraan'}
+                    {asset.penanggungJawabDaerah ? ` · ${asset.penanggungJawabDaerah}` : ''}
+                  </p>
+                  <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[10px]">
+                    <span className="inline-flex items-center gap-1 font-bold text-amber-800 dark:text-amber-300 truncate">
+                      <Calendar className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{asset.tanggalBulanPajak}</span>
+                    </span>
+                    <span className="font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                      {statusLabel}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {pajakBulanIniItems.length > 4 && (
+            <div className="mt-3 text-right">
+              <button
+                type="button"
+                onClick={() =>
+                  handleOpenDrawer({
+                    id: 'pajak-bulan-ini',
+                    title: `Pajak Kendaraan Bulan ${bulanIniNama} ${tahunIni}`,
+                    category: 'Peringatan Pajak',
+                    iconText: '🚨',
+                    count: pajakBulanIniAssets.length,
+                    matchingAssets: pajakBulanIniAssets,
+                    badgeBg: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200',
+                    desc: `Daftar unit kendaraan dengan jadwal pajak pada bulan ${bulanIniNama}.`
+                  })
+                }
+                className="text-xs font-bold text-amber-800 dark:text-amber-300 hover:underline cursor-pointer"
+              >
+                + {pajakBulanIniItems.length - 4} kendaraan lainnya perlu pajak bulan {bulanIniNama} →
+              </button>
+            </div>
+          )}
+        </motion.div>
+      )}
 
       {/* 2. Executive Featured Carousel (Kartu Sorotan Geser Ringkas & Interaktif) */}
       <div className="relative bg-gradient-to-br from-sky-900 via-sky-950 to-slate-900 text-white rounded-3xl p-5 sm:p-6 shadow-md border border-sky-800/40 overflow-hidden select-none">
@@ -1152,15 +1421,42 @@ export default function Dashboard({
         {/* Card 2: Kendaraan */}
         <div 
           onClick={() => onNavigateToTab('database')}
-          className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border-2 border-slate-200/90 dark:border-slate-800 shadow-2xs hover:border-amber-400 dark:hover:border-amber-600 hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+          className={`bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border-2 shadow-2xs hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between ${
+            pajakBulanIniItems.length > 0
+              ? 'border-amber-300 dark:border-amber-700 hover:border-amber-500'
+              : 'border-slate-200/90 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-600'
+          }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 text-lg">
               🚐
             </span>
-            <span className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 px-2 py-0.5 rounded-full border border-amber-200/60 dark:border-amber-800">
-              Armada
-            </span>
+            {pajakBulanIniItems.length > 0 ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOpenDrawer({
+                    id: 'pajak-bulan-ini',
+                    title: `Pajak Kendaraan Bulan ${bulanIniNama} ${tahunIni}`,
+                    category: 'Peringatan Pajak',
+                    iconText: '🚨',
+                    count: pajakBulanIniAssets.length,
+                    matchingAssets: pajakBulanIniAssets,
+                    badgeBg: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200',
+                    desc: `Daftar unit kendaraan dengan jadwal pajak pada bulan ${bulanIniNama}.`
+                  });
+                }}
+                className="inline-flex items-center gap-1 text-[10px] font-black text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/80 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800 hover:bg-rose-100 transition-colors cursor-pointer"
+              >
+                <AlertTriangle className="w-3 h-3" />
+                <span>{pajakBulanIniItems.length} Pajak {bulanIniNama}</span>
+              </button>
+            ) : (
+              <span className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 px-2 py-0.5 rounded-full border border-amber-200/60 dark:border-amber-800">
+                Armada
+              </span>
+            )}
           </div>
           <div className="my-2">
             <h3 className="text-2xl font-black text-slate-900 dark:text-white">
@@ -1171,7 +1467,11 @@ export default function Dashboard({
             </p>
           </div>
           <span className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
-            <span>Operasional Daerah</span>
+            <span className={pajakBulanIniItems.length > 0 ? 'font-bold text-amber-700 dark:text-amber-300' : ''}>
+              {pajakBulanIniItems.length > 0
+                ? `${pajakBulanIniItems.length} perlu pajak bulan ini`
+                : 'Operasional Daerah'}
+            </span>
             <ArrowRight className="w-3 h-3 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-transform" />
           </span>
         </div>
@@ -1623,20 +1923,32 @@ export default function Dashboard({
                         <div className="min-w-0">
                           <h5 className="text-xs font-black text-slate-900 dark:text-white truncate">
                             {asset.type === 'tanah' && `${asset.jenisSertifikat} - No. ${asset.nomerSertifikat}`}
-                            {asset.type === 'kendaraan' && `${asset.merk} (${asset.nomorPolisi})`}
+                            {asset.type === 'kendaraan' && (asset.merk ? `${asset.merk} (${asset.nomorPolisi})` : asset.nomorPolisi)}
                             {asset.type === 'bangunan' && asset.namaBangunan}
                           </h5>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                             {asset.type === 'tanah' && `a.n. ${asset.atasNamaSertifikat} · ${asset.lokasi}`}
-                            {asset.type === 'kendaraan' && `a.n. ${(asset as any).atasNama} · ${(asset as any).penanggungJawabDaerah || 'Daerah Madiun'}`}
+                            {asset.type === 'kendaraan' && `a.n. ${asset.atasNama || '-'} · ${asset.penanggungJawabDaerah || 'Daerah Madiun'}`}
                             {asset.type === 'bangunan' && `${asset.lokasi} · Kondisi: ${asset.kondisi}`}
                           </p>
-                          {(asset as any).tempatSimpanBerkas && (asset as any).tempatSimpanBerkas !== '-' && (
-                            <div className="mt-1 flex items-center gap-1 text-[10px] font-bold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-200/80 dark:border-amber-800 w-fit">
-                              <Archive className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
-                              <span>Tempat Simpan: {(asset as any).tempatSimpanBerkas}</span>
-                            </div>
-                          )}
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            {asset.type === 'kendaraan' && asset.tanggalBulanPajak && (
+                              <div className={`flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border w-fit ${
+                                pajakBulanIniIdSet.has(asset.id)
+                                  ? 'text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800'
+                                  : 'text-sky-800 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/60 border-sky-200/80 dark:border-sky-800'
+                              }`}>
+                                <Calendar className="w-3 h-3 shrink-0" />
+                                <span>Pajak s/d: {asset.tanggalBulanPajak}</span>
+                              </div>
+                            )}
+                            {(asset as any).tempatSimpanBerkas && (asset as any).tempatSimpanBerkas !== '-' && (
+                              <div className="flex items-center gap-1 text-[10px] font-bold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-200/80 dark:border-amber-800 w-fit">
+                                <Archive className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                                <span>Tempat Simpan: {(asset as any).tempatSimpanBerkas}</span>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
 
