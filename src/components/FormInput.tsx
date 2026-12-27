@@ -60,10 +60,11 @@ export default function FormInput({
   const [nomorPolisi, setNomorPolisi] = useState('');
   const [merk, setMerk] = useState('');
   const [atasNama, setAtasNama] = useState('');
-  const [tahunPembuatan, setTahunPembuatan] = useState<number>(new Date().getFullYear());
+  const [tahunPembuatan, setTahunPembuatan] = useState<number | ''>('');
   const [kondisiKendaraan, setKondisiKendaraan] = useState<KondisiType>('BAIK');
-  const [pajakHari, setPajakHari] = useState('1');
-  const [pajakBulan, setPajakBulan] = useState('Januari');
+  const [pajakHari, setPajakHari] = useState('');
+  const [pajakBulan, setPajakBulan] = useState('');
+  const [pajakTahun, setPajakTahun] = useState('');
   const [penanggungJawabDaerah, setPenanggungJawabDaerah] = useState('');
 
   const HARI_LIST = Array.from({ length: 31 }, (_, i) => String(i + 1));
@@ -71,6 +72,8 @@ export default function FormInput({
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
   ];
+  const CURRENT_YEAR = new Date().getFullYear();
+  const TAHUN_PAJAK_LIST = Array.from({ length: (CURRENT_YEAR + 10) - 2015 + 1 }, (_, i) => String(2015 + i));
 
   // States for Building Asset
   const [namaBangunan, setNamaBangunan] = useState('');
@@ -131,24 +134,31 @@ export default function FormInput({
       } else if (editingAsset.type === 'kendaraan') {
         setJenisKendaraan(editingAsset.jenisKendaraan);
         setNomorPolisi(editingAsset.nomorPolisi);
-        setMerk(editingAsset.merk);
-        setAtasNama(editingAsset.atasNama);
-        setTahunPembuatan(editingAsset.tahunPembuatan);
+        setMerk(editingAsset.merk === '-' ? '' : (editingAsset.merk || ''));
+        setAtasNama(editingAsset.atasNama === '-' ? '' : (editingAsset.atasNama || ''));
+        setTahunPembuatan(editingAsset.tahunPembuatan || '');
         setKondisiKendaraan(editingAsset.kondisiKendaraan);
         setTempatSimpanBerkas(editingAsset.tempatSimpanBerkas || '');
         
         if (editingAsset.tanggalBulanPajak) {
-          const parts = editingAsset.tanggalBulanPajak.split(' ');
-          if (parts.length === 2) {
+          const parts = editingAsset.tanggalBulanPajak.trim().split(/\s+/);
+          if (parts.length === 3) {
             setPajakHari(parts[0]);
             setPajakBulan(parts[1]);
+            setPajakTahun(parts[2]);
+          } else if (parts.length === 2) {
+            setPajakHari(parts[0]);
+            setPajakBulan(parts[1]);
+            setPajakTahun('');
           } else {
-            setPajakHari('1');
-            setPajakBulan('Januari');
+            setPajakHari('');
+            setPajakBulan('');
+            setPajakTahun('');
           }
         } else {
-          setPajakHari('1');
-          setPajakBulan('Januari');
+          setPajakHari('');
+          setPajakBulan('');
+          setPajakTahun('');
         }
         setPenanggungJawabDaerah(editingAsset.penanggungJawabDaerah || '');
       } else if (editingAsset.type === 'bangunan') {
@@ -205,10 +215,11 @@ export default function FormInput({
     setNomorPolisi('');
     setMerk('');
     setAtasNama('');
-    setTahunPembuatan(new Date().getFullYear());
+    setTahunPembuatan('');
     setKondisiKendaraan('BAIK');
-    setPajakHari('1');
-    setPajakBulan('Januari');
+    setPajakHari('');
+    setPajakBulan('');
+    setPajakTahun('');
     setPenanggungJawabDaerah('');
 
     // Building resets
@@ -303,21 +314,24 @@ export default function FormInput({
         riwayatPeminjaman: editingAsset?.type === 'tanah' ? editingAsset.riwayatPeminjaman : undefined,
       };
     } else if (activeType === 'kendaraan') {
-      if (!nomorPolisi || !merk || !atasNama || !penanggungJawabDaerah) {
-        alert('Mohon isi semua data wajib (No Polisi, Merk, Atas Nama, dan Penanggung Jawab Daerah).');
+      if (!nomorPolisi.trim()) {
+        alert('Mohon isi minimal Nomor Polisi (Nopol) kendaraan.');
         return;
       }
+      const taxParts = [pajakHari, pajakBulan, pajakTahun].map(s => s.trim()).filter(Boolean);
+      const formattedPajak = taxParts.length > 0 ? taxParts.join(' ') : undefined;
+
       assetData = {
         id: generatedId,
         type: 'kendaraan',
         jenisKendaraan,
-        nomorPolisi: nomorPolisi.toUpperCase(),
-        merk,
-        atasNama,
-        tahunPembuatan: Number(tahunPembuatan) || new Date().getFullYear(),
+        nomorPolisi: nomorPolisi.trim().toUpperCase(),
+        merk: merk.trim() || '-',
+        atasNama: atasNama.trim() || '-',
+        tahunPembuatan: tahunPembuatan !== '' ? Number(tahunPembuatan) : undefined,
         kondisiKendaraan,
-        tanggalBulanPajak: `${pajakHari} ${pajakBulan}`,
-        penanggungJawabDaerah,
+        tanggalBulanPajak: formattedPajak,
+        penanggungJawabDaerah: penanggungJawabDaerah || '',
         tempatSimpanBerkas: tempatSimpanBerkas || '-',
         createdAt: originalCreatedAt,
         sedangBalikNama: editingAsset?.type === 'kendaraan' ? editingAsset.sedangBalikNama : undefined,
@@ -660,7 +674,7 @@ export default function FormInput({
             <div className="space-y-4">
               {/* Jenis Kendaraan */}
               <div className="flex flex-col space-y-1">
-                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Jenis Kendaraan <strong className="text-rose-500">*</strong></label>
+                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Jenis Kendaraan</label>
                 <select
                   className="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-slate-100 font-medium focus:ring-2 focus:ring-sky-500 focus:bg-white dark:focus:bg-slate-800 transition-all focus:outline-none h-11"
                   value={jenisKendaraan}
@@ -688,10 +702,9 @@ export default function FormInput({
 
               {/* Merk / Tipe */}
               <div className="flex flex-col space-y-1">
-                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Merk / Tipe <strong className="text-rose-500">*</strong></label>
+                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Merk / Tipe <span className="text-[10px] font-medium text-slate-400">(Opsional)</span></label>
                 <input
                   type="text"
-                  required
                   placeholder="Contoh: Honda Vario 150, Toyota Avanza"
                   className="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-sky-500 focus:bg-white dark:focus:bg-slate-800 transition-all focus:outline-none h-11"
                   value={merk}
@@ -701,10 +714,9 @@ export default function FormInput({
 
               {/* Atas Nama Kendaraan */}
               <div className="flex flex-col space-y-1">
-                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Atas Nama STNK/BPKB <strong className="text-rose-500">*</strong></label>
+                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Atas Nama STNK/BPKB <span className="text-[10px] font-medium text-slate-400">(Opsional)</span></label>
                 <input
                   type="text"
-                  required
                   placeholder="Nama pemilik STNK asli"
                   className="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-sky-500 focus:bg-white dark:focus:bg-slate-800 transition-all focus:outline-none h-11"
                   value={atasNama}
@@ -714,22 +726,21 @@ export default function FormInput({
 
               {/* Tahun Pembuatan */}
               <div className="flex flex-col space-y-1">
-                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Tahun Pembuatan <strong className="text-rose-500">*</strong></label>
+                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Tahun Pembuatan <span className="text-[10px] font-medium text-slate-400">(Opsional)</span></label>
                 <input
                   type="number"
-                  required
-                  min={2000}
-                  max={2027}
-                  placeholder="Tahun pembuatan kendaraan"
+                  min={1970}
+                  max={CURRENT_YEAR + 1}
+                  placeholder="Tahun pembuatan kendaraan (kosongkan jika tidak tahu)"
                   className="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-sky-500 focus:bg-white dark:focus:bg-slate-800 transition-all focus:outline-none h-11"
                   value={tahunPembuatan}
-                  onChange={(e) => setTahunPembuatan(Number(e.target.value))}
+                  onChange={(e) => setTahunPembuatan(e.target.value === '' ? '' : Number(e.target.value))}
                 />
               </div>
 
               {/* Kondisi Kendaraan */}
               <div className="flex flex-col space-y-1">
-                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Kondisi Kendaraan <strong className="text-rose-500">*</strong></label>
+                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Kondisi Kendaraan <span className="text-[10px] font-medium text-slate-400">(Opsional)</span></label>
                 <select
                   className="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:bg-white dark:focus:bg-slate-800 transition-all focus:outline-none h-11"
                   value={kondisiKendaraan}
@@ -741,10 +752,12 @@ export default function FormInput({
                 </select>
               </div>
 
-              {/* Tanggal & Bulan Pajak */}
+              {/* Tanggal, Bulan & Tahun Batas Akhir Pajak */}
               <div className="flex flex-col space-y-2 pt-1">
-                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Tanggal &amp; Bulan Pajak <strong className="text-rose-500">*</strong></label>
-                <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">
+                  Tanggal, Bulan &amp; Tahun Batas Akhir Pajak <span className="text-[10px] font-medium text-slate-400">(Opsional)</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="flex flex-col space-y-1">
                     <span className="text-[10px] text-slate-400 dark:text-slate-400 font-bold uppercase tracking-wider">Hari / Tanggal</span>
                     <select
@@ -752,6 +765,7 @@ export default function FormInput({
                       value={pajakHari}
                       onChange={(e) => setPajakHari(e.target.value)}
                     >
+                      <option value="" className="dark:bg-slate-800 dark:text-slate-100">-- Pilih Tanggal --</option>
                       {HARI_LIST.map(day => (
                         <option key={day} value={day} className="dark:bg-slate-800 dark:text-slate-100">{day}</option>
                       ))}
@@ -765,19 +779,36 @@ export default function FormInput({
                       value={pajakBulan}
                       onChange={(e) => setPajakBulan(e.target.value)}
                     >
+                      <option value="" className="dark:bg-slate-800 dark:text-slate-100">-- Pilih Bulan --</option>
                       {BULAN_LIST.map(mo => (
                         <option key={mo} value={mo} className="dark:bg-slate-800 dark:text-slate-100">{mo}</option>
                       ))}
                     </select>
                   </div>
+
+                  <div className="flex flex-col space-y-1">
+                    <span className="text-[10px] text-slate-400 dark:text-slate-400 font-bold uppercase tracking-wider">Tahun Batas Akhir</span>
+                    <select
+                      className="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:bg-white dark:focus:bg-slate-800 transition-all focus:outline-none h-11 cursor-pointer"
+                      value={pajakTahun}
+                      onChange={(e) => setPajakTahun(e.target.value)}
+                    >
+                      <option value="" className="dark:bg-slate-800 dark:text-slate-100">-- Pilih Tahun --</option>
+                      {TAHUN_PAJAK_LIST.map(yr => (
+                        <option key={yr} value={yr} className="dark:bg-slate-800 dark:text-slate-100">{yr}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
+                <p className="text-[10px] text-gray-500 dark:text-slate-400">
+                  Isi tanggal, bulan, dan tahun batas akhir berlakunya pajak kendaraan (boleh dikosongkan jika belum diketahui).
+                </p>
               </div>
 
               {/* Penanggung Jawab Daerah */}
               <div className="flex flex-col space-y-1 pt-1">
-                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Penanggung Jawab <strong className="text-rose-500">*</strong></label>
+                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Penanggung Jawab <span className="text-[10px] font-medium text-slate-400">(Opsional)</span></label>
                 <select
-                  required
                   className="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:bg-white dark:focus:bg-slate-800 transition-all focus:outline-none h-11 cursor-pointer"
                   value={penanggungJawabDaerah}
                   onChange={(e) => setPenanggungJawabDaerah(e.target.value)}
@@ -791,7 +822,7 @@ export default function FormInput({
 
               {/* Tempat Simpan Berkas Kendaraan (BPKB / STNK) */}
               <div className="flex flex-col space-y-1">
-                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Tempat Simpan Berkas Asli (BPKB / STNK)</label>
+                <label className="text-xs font-extrabold text-gray-700 dark:text-slate-200">Tempat Simpan Berkas Asli (BPKB / STNK) <span className="text-[10px] font-medium text-slate-400">(Opsional)</span></label>
                 <input
                   type="text"
                   placeholder="Contoh: Brankas Kantor Pusat (Madiun) / Map Aset Kendaraan"

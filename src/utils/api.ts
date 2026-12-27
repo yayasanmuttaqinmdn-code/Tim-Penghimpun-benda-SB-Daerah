@@ -70,7 +70,7 @@ export const fetchAssetsFromAppsScript = async (scriptUrl: string): Promise<Asse
           normalized.nomorPolisi = item.nomorPolisi || item.nama || '';
           normalized.merk = item.merk || (item.keterangan ? item.keterangan.split('|')[0].trim() : 'Kendaraan Operasional');
           normalized.atasNama = item.atasNama || item.pemberiWakaf || '';
-          normalized.tahunPembuatan = Number(item.tahunPembuatan || item.tahunPerolehan) || 2021;
+          normalized.tahunPembuatan = Number(item.tahunPembuatan || item.tahunPerolehan) || undefined;
           normalized.kondisiKendaraan = (item.kondisiKendaraan || item.kondisi || 'BAIK').toUpperCase();
         } else if (itemType === 'bangunan') {
           normalized.namaBangunan = item.namaBangunan || item.nama || 'Bangunan';
@@ -127,7 +127,7 @@ export const syncAssetsToAppsScript = async (scriptUrl: string, assets: Asset[],
       nama: a.type === 'tanah' ? `${(a as any).jenisSertifikat || ''} ${(a as any).nomerSertifikat || ''}`.trim() : (a.type === 'kendaraan' ? (a as any).nomorPolisi : (a as any).namaBangunan || ''),
       kategori: a.type.toUpperCase(),
       lokasi: (a as any).lokasi || '',
-      tahunPerolehan: (a as any).tahunPembuatan || 2024,
+      tahunPerolehan: (a as any).tahunPembuatan || '',
       nilaiAset: 0,
       kondisi: (a as any).kondisiKendaraan || (a as any).kondisi || 'Baik',
       statusSertifikat: (a as any).jenisSertifikat || '',

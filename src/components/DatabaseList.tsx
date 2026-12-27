@@ -209,11 +209,11 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
         const pjd = asset.penanggungJawabDaerah || '';
         const tbp = asset.tanggalBulanPajak || '';
         return (
-          asset.nomorPolisi.toLowerCase().includes(term) ||
-          asset.merk.toLowerCase().includes(term) ||
-          asset.atasNama.toLowerCase().includes(term) ||
-          asset.jenisKendaraan.toLowerCase().includes(term) ||
-          String(asset.tahunPembuatan).includes(term) ||
+          (asset.nomorPolisi || '').toLowerCase().includes(term) ||
+          (asset.merk || '').toLowerCase().includes(term) ||
+          (asset.atasNama || '').toLowerCase().includes(term) ||
+          (asset.jenisKendaraan || '').toLowerCase().includes(term) ||
+          String(asset.tahunPembuatan || '').includes(term) ||
           pjd.toLowerCase().includes(term) ||
           tbp.toLowerCase().includes(term)
         );
@@ -695,7 +695,7 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
                     <span className="block text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider text-[8px]">Karakteristik Aset</span>
                     <span className="block text-[11px] truncate mt-0.5 font-semibold text-slate-700 dark:text-slate-200">
                       {isTanah && `Guna: ${asset.penggunaan}${asset.luasTanah ? ` | Luas: ${asset.luasTanah} m²` : ''}`}
-                      {isKendaraan && `Kondisi: ${asset.kondisiKendaraan}${asset.tanggalBulanPajak ? ` | Pajak: ${asset.tanggalBulanPajak}` : ''}`}
+                      {isKendaraan && `Kondisi: ${asset.kondisiKendaraan}${asset.tanggalBulanPajak ? ` | Pajak s/d: ${asset.tanggalBulanPajak}` : ''}`}
                       {isBangunan && `Luas: ${asset.luasBangunan} m²`}
                     </span>
                   </div>
@@ -835,7 +835,7 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
                     </div>
                     <div className="pt-3 flex flex-col">
                       <span className="text-[10px] text-gray-400 dark:text-slate-400 font-bold uppercase tracking-wider">Tahun Pembuatan</span>
-                      <span className="text-xs font-bold text-gray-800 dark:text-slate-100 mt-0.5">{activeInspectAsset.tahunPembuatan}</span>
+                      <span className="text-xs font-bold text-gray-800 dark:text-slate-100 mt-0.5">{activeInspectAsset.tahunPembuatan || '-'}</span>
                     </div>
                     <div className="pt-3 flex flex-col">
                       <span className="text-[10px] text-gray-400 dark:text-slate-400 font-bold uppercase tracking-wider">Kondisi Kendaraan</span>
@@ -851,7 +851,7 @@ export default function DatabaseList({ assets, onEditAsset, onDeleteAsset, userR
                     </div>
                     {activeInspectAsset.tanggalBulanPajak && (
                       <div className="pt-3 flex flex-col">
-                        <span className="text-[10px] text-gray-400 dark:text-slate-400 font-bold uppercase tracking-wider">Tanggal &amp; Bulan Pajak</span>
+                        <span className="text-[10px] text-gray-400 dark:text-slate-400 font-bold uppercase tracking-wider">Batas Akhir Pajak</span>
                         <span className="text-xs font-bold text-gray-800 dark:text-slate-100 mt-0.5">📅 {activeInspectAsset.tanggalBulanPajak}</span>
                       </div>
                     )}

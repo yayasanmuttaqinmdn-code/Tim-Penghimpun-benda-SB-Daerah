@@ -67,9 +67,9 @@ export interface AsetKendaraan {
   nomorPolisi: string;
   merk: string;
   atasNama: string;
-  tahunPembuatan: number;
+  tahunPembuatan?: number;
   kondisiKendaraan: KondisiType;
-  tanggalBulanPajak?: string; // Tanggal & Bulan Pajak
+  tanggalBulanPajak?: string; // Tanggal, Bulan & Tahun Batas Akhir Pajak
   penanggungJawabDaerah?: string; // Penanggung Jawab Daerah Dropdown (Desa / Kelompok)
   tempatSimpanBerkas?: string; // Lokasi Brankas / Simpan BPKB & STNK
   createdAt: number;

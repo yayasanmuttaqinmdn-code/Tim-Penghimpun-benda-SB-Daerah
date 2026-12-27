@@ -43,6 +43,7 @@ export function exportToCSV(assets: Asset[], type: 'tanah' | 'kendaraan' | 'bang
       "Atas Nama",
       "Tahun Pembuatan",
       "Kondisi Kendaraan",
+      "Batas Akhir Pajak",
       "Tanggal Input"
     ];
 
@@ -58,6 +59,7 @@ export function exportToCSV(assets: Asset[], type: 'tanah' | 'kendaraan' | 'bang
           k.atasNama || '',
           k.tahunPembuatan || '',
           k.kondisiKendaraan || '',
+          k.tanggalBulanPajak || '',
           new Date(k.createdAt).toLocaleDateString('id-ID')
         ];
       });
